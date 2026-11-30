@@ -10,7 +10,9 @@
   var base = String(cfg.SUPABASE_URL || '').trim().replace(/\/+$/, '');
   var key = String(cfg.SUPABASE_ANON_KEY || '').trim();
   var table = String(cfg.TABLE || 'messages').trim() || 'messages';
-  var LIVE = /^https?:\/\/[^\s/]+$/i.test(base) && key.length > 20;
+  var URL_OK = /^https?:\/\/[^\s/]+$/i.test(base);
+  var LIVE = URL_OK && key.length > 20;
+  var CONFIG_HALF = !LIVE && (base.length > 0 || key.length > 0);
 
   var DEMO_KEY = 'pickle-office.messages.v1';
   var MAX_DEMO = 300;
@@ -597,6 +599,10 @@
     });
   });
 
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && LIVE) fetchNew();
+  });
+
   window.addEventListener('storage', function (e) {
     if (e.key !== DEMO_KEY || LIVE) return;
     state.items = loadDemo();
@@ -609,7 +615,15 @@
   render(true);
   autoGrow();
 
-  if (!LIVE) {
+  if (CONFIG_HALF) {
+    state.items = loadDemo();
+    state.ids = Object.create(null);
+    state.items.forEach(function (m) { state.ids[m.id] = true; });
+    render(true);
+    setConn('error');
+    if (hintTextEl) hintTextEl.textContent = 'config.js 값이 비어 있거나 형식이 달라요 · SUPABASE_URL과 ANON_KEY를 확인해 주세요';
+    toast('config.js의 Supabase URL/키를 확인해 주세요 (지금은 데모로 보여요)');
+  } else if (!LIVE) {
     state.items = loadDemo();
     state.ids = Object.create(null);
     state.items.forEach(function (m) { state.ids[m.id] = true; });

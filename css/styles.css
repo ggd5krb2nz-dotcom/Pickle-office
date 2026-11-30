@@ -629,7 +629,7 @@ button { font: inherit; color: inherit; }
 
   .side {
     min-height: 0;
-    justify-content: center;
+    justify-content: safe center;
     overflow-y: auto;
     overscroll-behavior: contain;
     padding-bottom: 2px;

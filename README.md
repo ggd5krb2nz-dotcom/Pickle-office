@@ -4,6 +4,8 @@
 위쪽은 도트 그래픽 사무실(책상·모니터·커피머신·화분·회의 테이블), 아래쪽은 깔끔한 모던 채팅방으로
 이루어진 하이브리드 UI이며, 모바일과 PC 모두에 맞춰 반응형으로 동작합니다.
 
+![픽셀 사무실 장면](docs/preview-office.png)
+
 - **정적 사이트**: 빌드 없이 `index.html` 하나로 실행됩니다. (GitHub Pages 배포 가능)
 - **실시간 채팅**: Supabase REST + Realtime(WebSocket) 구독. Realtime이 끊기면 자동 재연결 + 8초 폴링으로 이어집니다.
 - **데모 모드**: `js/config.js`의 두 값이 비어 있으면 안내 배지와 함께 이 브라우저(localStorage)에만 저장되는 미리보기로 동작합니다.
