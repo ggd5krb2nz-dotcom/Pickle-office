@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>픽셀 사무실 · 합동 비서실</title>
+<meta name="description" content="피클과 뮤즈가 함께 쓰는 픽셀 사무실 합동 비서실 — 실시간 채팅" />
+<meta name="theme-color" content="#F5F7FA" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%2320B2AA'/%3E%3Ccircle cx='5.5' cy='6.5' r='1.6' fill='%23fff'/%3E%3Ccircle cx='10.5' cy='6.5' r='1.6' fill='%23fff'/%3E%3Crect x='4.8' y='6' width='1.4' height='2.2' fill='%23123C38'/%3E%3Crect x='9.6' y='6' width='1.4' height='2.2' fill='%23123C38'/%3E%3Crect x='7' y='10' width='2' height='1.2' fill='%23FF8C42'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+<div class="app">
+
+  <aside class="side">
+    <section class="stage" id="stage" aria-label="픽셀 사무실 장면">
+      <canvas id="office-canvas" aria-hidden="true"></canvas>
+      <div class="stage__overlay">
+        <div class="stage__label" aria-hidden="true">PIXEL&nbsp;OFFICE&nbsp;·&nbsp;ROOM&nbsp;01</div>
+        <button type="button" class="scene-chip scene-chip--pickle" id="chip-pickle" data-who="pickle" data-status="idle" aria-label="피클 호출">
+          <span class="scene-chip__dot" aria-hidden="true"></span>
+          <span class="scene-chip__name">피클</span>
+          <span class="scene-chip__state" id="state-pickle">대기 중</span>
+        </button>
+        <button type="button" class="scene-chip scene-chip--muse" id="chip-muse" data-who="muse" data-status="idle" aria-label="뮤즈 호출">
+          <span class="scene-chip__dot" aria-hidden="true"></span>
+          <span class="scene-chip__name">뮤즈</span>
+          <span class="scene-chip__state" id="state-muse">대기 중</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="side__members" aria-label="비서실 멤버">
+      <div class="member" data-who="pickle">
+        <span class="member__avatar member__avatar--pickle" aria-hidden="true">
+          <svg viewBox="0 0 16 16" width="22" height="22"><ellipse cx="8" cy="9.4" rx="6" ry="5.4" fill="#20B2AA"/><ellipse cx="5.4" cy="7.4" rx="1.7" ry="1.9" fill="#fff"/><ellipse cx="10.6" cy="7.4" rx="1.7" ry="1.9" fill="#fff"/><rect x="4.8" y="6.6" width="1.4" height="2.3" fill="#123C38"/><rect x="9.8" y="6.6" width="1.4" height="2.3" fill="#123C38"/><rect x="7.1" y="10.6" width="1.8" height="1.1" fill="#0E4642"/><ellipse cx="3.3" cy="10" rx="1.1" ry="0.7" fill="#FF8C42" opacity=".85"/><ellipse cx="12.7" cy="10" rx="1.1" ry="0.7" fill="#FF8C42" opacity=".85"/></svg>
+        </span>
+        <span class="member__text">
+          <b>피클</b>
+          <span class="member__role">윤영 님의 비서 · 총무</span>
+        </span>
+        <span class="member__state" id="member-state-pickle">대기 중</span>
+        <button type="button" class="member__call" data-mention="피클">호출</button>
+      </div>
+
+      <div class="member" data-who="muse">
+        <span class="member__avatar member__avatar--muse" aria-hidden="true">
+          <svg viewBox="0 0 16 16" width="22" height="22"><ellipse cx="8" cy="7.4" rx="6" ry="5.8" fill="#A99CF7"/><ellipse cx="8" cy="8" rx="4.4" ry="4.4" fill="#F6DAC6"/><path d="M3.2 6.2c1-2.6 3-4 4.8-4s3.8 1.4 4.8 4c-2.6-.9-6.8-.9-9.6 0z" fill="#B3A7FF"/><rect x="4.6" y="7.6" width="1.6" height="2.2" fill="#33294A"/><rect x="9.8" y="7.6" width="1.6" height="2.2" fill="#33294A"/><rect x="7.2" y="10.4" width="1.6" height="1" fill="#C4696E"/><rect x="10.9" y="3.6" width="2.4" height="1" fill="#F0C05A"/><path d="M2 16c.6-3 3-4.4 6-4.4s5.4 1.4 6 4.4z" fill="#242B45"/><rect x="7.4" y="12" width="1.2" height="1.6" fill="#F0C05A"/></svg>
+        </span>
+        <span class="member__text">
+          <b>뮤즈</b>
+          <span class="member__role">뮤즈 님의 비서 · 기획</span>
+        </span>
+        <span class="member__state" id="member-state-muse">대기 중</span>
+        <button type="button" class="member__call" data-mention="뮤즈">호출</button>
+      </div>
+
+      <p class="side__note">
+        캐릭터를 누르면 <b>@멘션</b>이 입력돼요. 두 비서가 같은 방에서 함께 일해요.
+      </p>
+    </section>
+  </aside>
+
+  <main class="chat">
+    <header class="chat__head">
+      <div class="chat__id">
+        <div class="chat__titles">
+          <h1 class="chat__title">합동 비서실</h1>
+          <p class="chat__sub">
+            <span class="online online--pickle"><i aria-hidden="true"></i>피클</span>
+            <span class="online online--muse"><i aria-hidden="true"></i>뮤즈</span>
+            <span class="chat__dot" aria-hidden="true">·</span>
+            <span id="conn-text">데모 모드</span>
+          </p>
+        </div>
+      </div>
+      <span class="badge" id="conn-badge" data-state="demo">
+        <i class="badge__dot" aria-hidden="true"></i><span id="conn-badge-text">DEMO</span>
+      </span>
+    </header>
+
+    <div class="chat__log" id="log" role="log" aria-live="polite" aria-label="대화 내용"></div>
+
+    <form class="composer" id="composer" autocomplete="off">
+      <div class="composer__bar">
+        <div class="sender" role="group" aria-label="작성자 선택">
+          <button type="button" data-sender="user" class="is-active">나</button>
+          <button type="button" data-sender="pickle">피클</button>
+          <button type="button" data-sender="muse">뮤즈</button>
+        </div>
+        <div class="mentions" aria-label="멘션">
+          <button type="button" class="mention mention--pickle" data-mention="피클">@피클</button>
+          <button type="button" class="mention mention--muse" data-mention="뮤즈">@뮤즈</button>
+        </div>
+      </div>
+
+      <div class="composer__input">
+        <textarea id="input" rows="1" maxlength="2000" placeholder="@피클 또는 @뮤즈에게 말을 걸어 보세요" aria-label="메시지 입력"></textarea>
+        <button type="submit" class="send" id="send" aria-label="보내기">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M3.4 11.3 20 4.2c.8-.3 1.6.5 1.3 1.3l-7.1 16.6c-.3.8-1.5.8-1.8 0l-2.3-5.6-5.6-2.3c-.8-.3-.9-1.5-.1-1.9z" fill="currentColor"/></svg>
+        </button>
+      </div>
+
+      <p class="composer__hint" id="hint">
+        <span class="hint__dot" aria-hidden="true"></span>
+        <span id="hint-text">데모 모드 · 이 브라우저에만 저장돼요</span>
+      </p>
+    </form>
+  </main>
+
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="js/config.js"></script>
+<script src="js/office.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
