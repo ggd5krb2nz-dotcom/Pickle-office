@@ -295,13 +295,16 @@
 
   /* ── 창 아래 낮은 수납장 ────────────────────────────────── */
   function drawConsole() {
-    var x = 84, w = 24, top = L.deskTop - 12;
+    var x = 84, w = 24, top = L.deskTop - 8;
+    ell(x + w / 2, top + 17, w / 2 - 2, 2.5, 'rgba(65,42,20,0.14)');
     px(x - 1, top, w + 2, 2, C.woodLight);
-    px(x, top + 2, w, 10, C.wood);
+    px(x, top + 2, w, 14, C.wood);
     px(x, top + 2, w, 1, '#C08C56');
-    px(x + 2, top + 4, w - 4, 3, C.woodLight);
-    px(x + w / 2 - 2, top + 5, 4, 1, C.woodDark);
-    px(x + 2, top + 8, w - 4, 3, C.woodLight);
+    px(x + 2, top + 4, w - 4, 4, C.woodLight);
+    px(x + w / 2 - 2, top + 6, 4, 1, C.woodDark);
+    px(x + 2, top + 10, w - 4, 4, C.woodLight);
+    px(x + w / 2 - 2, top + 12, 4, 1, C.woodDark);
+    px(x, top + 15, w, 1, 'rgba(60,38,18,0.18)');
     // 책
     px(x + 3, top - 3, 7, 1, '#D9614F');
     px(x + 3, top - 4, 7, 1, '#F0C05A');
@@ -320,6 +323,7 @@
     var top = L.deskTop - 17;
 
     // 캐비닛
+    ell(x + w / 2, top + 17.5, w / 2 - 1, 2.5, 'rgba(65,42,20,0.16)');
     px(x, top, w, 17, C.metal);
     px(x, top, w, 1, C.metalLight);
     px(x + 2, top + 3, w - 4, 5, '#465470');
@@ -501,8 +505,8 @@
       ell(cx, y - 12, 17, 15, C.orange, 0.04 + 0.04 * p);
       ell(cx, y - 12, 14, 12, C.orange, 0.05 + 0.05 * p);
     } else {
-      ell(cx, y - 12, 14, 12, C.orange, 0.07);
-      ell(cx, y - 12, 11.5, 10, C.orange, 0.05);
+      ell(cx, y - 12, 14.5, 12.5, C.orange, 0.10);
+      ell(cx, y - 12, 11.5, 10, C.orange, 0.06);
     }
 
     // 몸통
