@@ -262,6 +262,10 @@
   }
   function render() {
     if (!st.active) return;
+    if (window.StudioSetNav) {
+      window.StudioSetNav(st.view === 'samples' || st.view === 'sample' ? 'lp-samples'
+        : (st.view === 'projects' || st.view === 'project') ? 'lp-projects' : 'lp');
+    }
     if (lpNavCount) {
       var n = st.projects.length;
       lpNavCount.hidden = !n;

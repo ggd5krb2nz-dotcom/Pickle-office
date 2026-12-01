@@ -185,3 +185,7 @@
   .sflp-screen__frame{ height:min(620px, 70vh); }
   .sflp-phone{ width:100%; height:min(700px, 74vh); border-radius:30px; }
 }
+
+/* 서브 메뉴(내 프로젝트 · 레퍼런스 시안) */
+.nav__item--sub{ padding:7px 10px 7px 30px; font-size:13px; font-weight:600; color:var(--muted); }
+.nav__item--sub.is-active{ color:var(--violet-700); }

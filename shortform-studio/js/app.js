@@ -1520,11 +1520,19 @@
         if (window.Landing) window.Landing.open('home');
         else toast('랜딩페이지 모듈을 불러오지 못했어요 · 새로고침해 주세요', { warn: true });
       }
+      else if (n === 'lp-projects' || n === 'lp-samples') {
+        state.view = 'landing';
+        setNav(n);
+        if (window.Landing) window.Landing.open(n === 'lp-samples' ? 'samples' : 'projects');
+      }
       setSidebar(false);
     });
   });
   var newBtn = document.getElementById('btn-new');
   if (newBtn) newBtn.addEventListener('click', startWizard);
+
+  /* 랜딩페이지 화면이 사이드바 강조를 바꿀 때 씁니다 */
+  window.StudioSetNav = setNav;
 
   /* ── 시작 ────────────────────────────────────────────────── */
   function boot() {
