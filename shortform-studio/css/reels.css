@@ -1,0 +1,158 @@
+/* ═════════════════════════════════════════════════════════════════
+   🔥 터진 릴스 레퍼런스 — 카드 그리드 · 상세 모달
+   ═════════════════════════════════════════════════════════════════ */
+
+.rref-wrap{ max-width:1100px; }
+.rref-note{
+  margin-top:16px; padding:13px 15px; border-radius:14px;
+  background:#fff; border:1px solid var(--line); box-shadow:var(--shadow-sm);
+  font-size:12.8px; color:var(--muted); line-height:1.7;
+}
+.rref-note b{ color:var(--ink); font-weight:800; }
+
+/* ── 검색 + 칩 ─────────────────────────────────────────────── */
+.rref-toolbar{ display:flex; align-items:center; gap:10px; margin:16px 0 10px; }
+.rref-search{
+  flex:1; min-width:0; display:flex; align-items:center; gap:9px;
+  height:46px; padding:0 14px; border-radius:14px;
+  background:#fff; border:1px solid var(--line); color:var(--muted-2);
+  transition:border-color .14s, box-shadow .14s;
+}
+.rref-search:focus-within{ border-color:var(--violet-100); box-shadow:0 0 0 3px rgba(108,92,231,.08); }
+.rref-search input{
+  flex:1; min-width:0; border:0; outline:0; background:transparent;
+  font-size:13.5px; color:var(--ink); height:100%;
+}
+.rref-search input::placeholder{ color:var(--muted-2); }
+.rref-count{ font-size:12.5px; font-weight:700; color:var(--muted); white-space:nowrap; }
+
+.rref-chips{ display:flex; flex-wrap:wrap; gap:6px; }
+.rref-chip{
+  display:inline-flex; align-items:center; gap:6px;
+  border:1px solid var(--line); background:#fff; color:var(--ink-2);
+  border-radius:999px; padding:7px 12px; font-size:12.3px; font-weight:700;
+  transition:background .12s, color .12s, border-color .12s;
+}
+.rref-chip span{ font-size:10.5px; font-weight:800; color:var(--muted-2); }
+.rref-chip:hover{ border-color:var(--violet-100); background:var(--violet-050); }
+.rref-chip.is-on{ background:var(--violet); border-color:var(--violet); color:#fff; }
+.rref-chip.is-on span{ color:rgba(255,255,255,.72); }
+
+/* ── 카드 그리드 ───────────────────────────────────────────── */
+.rref-grid{
+  display:grid; grid-template-columns:repeat(auto-fill,minmax(194px,1fr));
+  gap:14px; margin-top:16px;
+}
+.rref-card{
+  display:grid; padding:0; text-align:left; overflow:hidden;
+  border:1px solid var(--line); border-radius:18px; background:#fff;
+  box-shadow:var(--shadow-sm);
+  transition:transform .14s, box-shadow .16s;
+}
+.rref-card:hover{ transform:translateY(-3px); box-shadow:var(--shadow); }
+
+.rref-thumb{
+  position:relative; display:grid; grid-template-rows:auto 1fr auto;
+  aspect-ratio:9 / 16; padding:11px 11px 10px; color:#fff;
+  background:linear-gradient(160deg,#3E3860 0%,#1D1930 100%);
+}
+.rref-thumb__top{ display:flex; align-items:flex-start; justify-content:space-between; gap:5px; }
+.rref-badge{
+  font-size:9px; font-weight:900; letter-spacing:.05em; line-height:1.5;
+  background:#fff; color:#191233; border-radius:999px; padding:2px 7px; white-space:nowrap;
+}
+.rref-badge--ghost{
+  background:rgba(255,255,255,.15); color:#fff;
+  border:1px solid rgba(255,255,255,.3); font-weight:800;
+}
+.rref-views{
+  font-size:9.5px; font-weight:800; color:rgba(255,255,255,.88);
+  background:rgba(0,0,0,.24); border-radius:999px; padding:2px 7px; white-space:nowrap;
+}
+.rref-hook{
+  align-self:center; margin:10px 0;
+  font-size:16px; font-weight:800; line-height:1.34; letter-spacing:-.02em;
+  text-shadow:0 1px 14px rgba(0,0,0,.28); word-break:keep-all;
+}
+.rref-thumb__foot{
+  display:flex; align-items:center; justify-content:space-between; gap:6px;
+  border-top:1px solid rgba(255,255,255,.18); padding-top:8px;
+  font-size:10px; font-weight:700; color:rgba(255,255,255,.78);
+}
+.rref-play{
+  width:21px; height:21px; border-radius:999px; flex:0 0 auto;
+  background:rgba(255,255,255,.18); display:grid; place-items:center; font-size:8px;
+}
+.rref-body{ display:grid; gap:3px; padding:11px 12px 13px; }
+.rref-cat{ font-size:10.5px; font-weight:800; color:var(--violet); letter-spacing:.01em; }
+.rref-title{ font-size:13.2px; font-weight:800; letter-spacing:-.02em; color:var(--ink); line-height:1.42; }
+.rref-skel{ display:flex; flex-wrap:wrap; gap:3px; margin-top:5px; }
+.rref-skel i{
+  font-style:normal; font-size:8.8px; font-weight:800; color:var(--muted);
+  background:var(--bg); border:1px solid var(--line-2); border-radius:5px; padding:1px 4px;
+}
+
+/* 업종별 색감 */
+.rref-thumb[data-cat="외식·카페"], .rref-detail__hero[data-cat="외식·카페"]{ background:linear-gradient(160deg,#8A5A38 0%,#4E2E1B 100%); }
+.rref-thumb[data-cat="뷰티"], .rref-detail__hero[data-cat="뷰티"]{ background:linear-gradient(160deg,#C05A73 0%,#7A2F42 100%); }
+.rref-thumb[data-cat="식품·커머스"], .rref-detail__hero[data-cat="식품·커머스"]{ background:linear-gradient(160deg,#E07A28 0%,#8E3F0E 100%); }
+.rref-thumb[data-cat="의료·병원"], .rref-detail__hero[data-cat="의료·병원"]{ background:linear-gradient(160deg,#3A7D67 0%,#1D4536 100%); }
+.rref-thumb[data-cat="인테리어·시공"], .rref-detail__hero[data-cat="인테리어·시공"]{ background:linear-gradient(160deg,#565C55 0%,#262A26 100%); }
+.rref-thumb[data-cat="전문직·상담"], .rref-detail__hero[data-cat="전문직·상담"]{ background:linear-gradient(160deg,#2C3960 0%,#101728 100%); }
+.rref-thumb[data-cat="자동차·수출"], .rref-detail__hero[data-cat="자동차·수출"]{ background:linear-gradient(160deg,#1B4E9C 0%,#06101F 100%); }
+.rref-thumb[data-cat="꽃집·플라워"], .rref-detail__hero[data-cat="꽃집·플라워"]{ background:linear-gradient(160deg,#D3847A 0%,#8E443C 100%); }
+.rref-thumb[data-cat="운동·생활"], .rref-detail__hero[data-cat="운동·생활"]{ background:linear-gradient(160deg,#3E83AB 0%,#1B4460 100%); }
+.rref-thumb[data-cat="교육·클래스"], .rref-detail__hero[data-cat="교육·클래스"]{ background:linear-gradient(160deg,#8371F0 0%,#4A38B8 100%); }
+
+/* ── 상세 모달 ─────────────────────────────────────────────── */
+.rref-detail{ display:grid; gap:13px; }
+.rref-detail__hero{ border-radius:16px; padding:16px 16px 15px; color:#fff; }
+.rref-detail__badges{ display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.rref-detail__views{ margin-left:auto; font-size:11px; font-weight:700; color:rgba(255,255,255,.82); }
+.rref-detail__hook{
+  margin-top:12px; font-size:21px; font-weight:800; line-height:1.32;
+  letter-spacing:-.03em; white-space:pre-line; word-break:keep-all;
+}
+.rref-detail__meta{ margin-top:9px; font-size:11.5px; font-weight:700; color:rgba(255,255,255,.8); }
+.rref-detail__src{ font-size:11.5px; color:var(--muted); }
+.rref-h3{ font-size:13px; font-weight:800; color:var(--ink); letter-spacing:-.01em; }
+
+.rref-steps{ display:grid; gap:8px; }
+.rref-step{
+  display:grid; grid-template-columns:30px 1fr; gap:9px;
+  background:var(--bg); border:1px solid var(--line-2); border-radius:12px; padding:11px 12px;
+}
+.rref-step__k{ font-size:10.5px; font-weight:900; color:var(--violet); letter-spacing:.04em; padding-top:1px; }
+.rref-step__name{ font-size:11.5px; font-weight:800; color:var(--violet-700); }
+.rref-step__line{ margin-top:3px; font-size:13.3px; font-weight:750; color:var(--ink); line-height:1.5; }
+.rref-step__why{ margin-top:4px; font-size:12px; color:var(--muted); line-height:1.62; }
+
+.rref-lines{ display:grid; gap:5px; }
+.rref-lines li{ position:relative; padding-left:13px; font-size:12.8px; color:var(--ink-2); line-height:1.65; }
+.rref-lines li::before{
+  content:""; position:absolute; left:0; top:8px;
+  width:5px; height:5px; border-radius:999px; background:var(--violet);
+}
+.rref-tipbox{ background:var(--violet-050); border:1px solid var(--violet-100); border-radius:14px; padding:13px 14px; }
+.rref-tipbox__t{ font-size:11.8px; font-weight:800; color:var(--violet-700); }
+.rref-tipbox__d{ margin-top:5px; font-size:12.6px; color:var(--ink-2); line-height:1.7; }
+
+/* ── 요청 안내 ─────────────────────────────────────────────── */
+.rref-request{ display:grid; gap:10px; font-size:13px; color:var(--ink-2); line-height:1.7; }
+.rref-request b{ color:var(--ink); }
+.rref-reqsteps{ display:grid; gap:7px; }
+.rref-reqsteps li{
+  display:grid; grid-template-columns:92px 1fr; gap:8px; align-items:baseline;
+  background:var(--bg); border:1px solid var(--line-2); border-radius:11px; padding:10px 12px;
+  font-size:12.3px; color:var(--muted);
+}
+.rref-reqsteps b{ font-size:11.5px; color:var(--violet-700); }
+
+@media (max-width:620px){
+  .rref-grid{ grid-template-columns:repeat(auto-fill,minmax(154px,1fr)); gap:10px; }
+  .rref-hook{ font-size:14px; }
+  .rref-title{ font-size:12.4px; }
+  .rref-toolbar{ flex-wrap:wrap; }
+  .rref-search{ height:44px; }
+  .rref-detail__hook{ font-size:18.5px; }
+}

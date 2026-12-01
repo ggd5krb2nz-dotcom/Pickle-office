@@ -325,7 +325,7 @@
       '<button class="sflp-card" data-lp="samples">' +
         '<span class="sflp-card__icon">' + gridIcon() + '</span>' +
         '<span class="sflp-card__title">레퍼런스 시안</span>' +
-        '<span class="sflp-card__desc">잘 만든 예시 4가지부터 보고 시작</span>' +
+        '<span class="sflp-card__desc">업종별 예시 ' + Object.keys(SAMPLES).length + '가지부터 보고 시작</span>' +
       '</button>' +
       '<button class="sflp-card" data-lp="projects">' +
         '<span class="sflp-card__icon">' + listIcon() + '</span>' +
@@ -341,8 +341,8 @@
     }
 
     /* 레퍼런스 미니 */
-    h += '<div class="block-head"><h2>레퍼런스 시안</h2><button class="btn btn--soft btn--sm" data-lp="samples">4종 모두 보기</button></div>' +
-      '<div class="sflp-mini">' + Object.keys(SAMPLES).map(function (k) {
+    h += '<div class="block-head"><h2>레퍼런스 시안</h2><button class="btn btn--soft btn--sm" data-lp="samples">' + Object.keys(SAMPLES).length + '종 모두 보기</button></div>' +
+      '<div class="sflp-mini">' + Object.keys(SAMPLES).slice(0, 6).map(function (k) {
         var s = SAMPLES[k];
         return '<button class="sflp-mini__item" data-lp="open-sample" data-key="' + esc(k) + '">' +
           '<span class="sflp-thumb" data-tone="' + esc(s.page.theme) + '">' +
@@ -412,7 +412,7 @@
   function renderSamples() {
     setCrumbs(['랜딩페이지', '레퍼런스 시안']);
     var h = '<div class="wrap"><div class="detail__head"><div>' +
-      '<h1 class="detail__title">레퍼런스 시안 4종</h1>' +
+      '<h1 class="detail__title">레퍼런스 시안 ' + Object.keys(SAMPLES).length + '종</h1>' +
       '<p class="detail__sub"><span>그대로 미리 보고, 톤만 가져다 내 가게로 시작할 수 있어요</span></p></div>' +
       '<button class="btn btn--line" data-lp="home">← 홈</button></div>' +
       '<div class="sflp-grid">';

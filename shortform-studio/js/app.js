@@ -511,6 +511,10 @@
 
     if (state.view === 'wizard') renderWizard();
     else if (state.view === 'detail') { renderDetail(); restoreChecks(); }
+    else if (state.view === 'reels') {
+      if (window.ReelLibrary) window.ReelLibrary.render();
+      else renderHome();
+    }
     else renderHome();
   }
 
@@ -1520,6 +1524,13 @@
         if (window.Landing) window.Landing.open('home');
         else toast('랜딩페이지 모듈을 불러오지 못했어요 · 새로고침해 주세요', { warn: true });
       }
+      else if (n === 'reels') {
+        state.view = 'reels';
+        state.currentId = null;
+        setNav('reels');
+        if (window.ReelLibrary) window.ReelLibrary.render();
+        else { toast('레퍼런스 라이브러리를 불러오지 못했어요 · 새로고침해 주세요', { warn: true }); goHome(); }
+      }
       else if (n === 'lp-projects' || n === 'lp-samples') {
         state.view = 'landing';
         setNav(n);
@@ -1533,6 +1544,39 @@
 
   /* 랜딩페이지 화면이 사이드바 강조를 바꿀 때 씁니다 */
   window.StudioSetNav = setNav;
+
+  /* 다른 모듈(터진 릴스 레퍼런스)이 쓰는 화면 도구 */
+  window.StudioUI = {
+    setNav: setNav,
+    setCrumbs: setCrumbs,
+    toast: toast,
+    openModal: openModal,
+    closeModal: closeModal,
+    setTopCount: function (t) { if (topCountEl) topCountEl.textContent = t; }
+  };
+
+  /* 레퍼런스 상세의 [이 구조로 기획안 만들기] → 14단계 위자드에 자동 채움 */
+  window.StudioStartFromRef = function (ref) {
+    if (!ref) return;
+    var plan = ref.plan || {};
+    var answers = {
+      platform: '인스타그램 릴스',
+      topic: plan.topic || ref.title || '',
+      format: plan.format || ref.fmt || '알려 주기',
+      length: plan.length || '30초',
+      hook: plan.hook || ref.tone || 'AI 추천',
+      reference: (ref.title || '') + ' · ' + (ref.cat || '') + (ref.views ? ' (조회 ' + ref.views + ')' : ''),
+      extra: '레퍼런스의 4단계 구조(01 후킹 → 02 문제/공감 → 03 해결/증거 → 04 CTA)를 그대로 따릅니다. 레퍼런스 대사는 그대로 쓰지 말고 우리 가게 상황으로 다시 써 주세요.'
+    };
+    state.view = 'wizard';
+    state.wizard = { step: 0, answers: answers, title: answers.topic };
+    setNav('new');
+    setSidebar(false);
+    closeModal();
+    render();
+    mainEl.scrollTop = 0;
+    toast('레퍼런스 구조를 불러왔어요 · 14단계 위자드', { ms: 2400 });
+  };
 
   /* ── 시작 ────────────────────────────────────────────────── */
   function boot() {

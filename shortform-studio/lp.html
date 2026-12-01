@@ -46,9 +46,9 @@
 
 <div id="lp-host"></div>
 
-<script src="js/config.js?v=13"></script>
-<script src="js/landing-samples.js?v=13"></script>
-<script src="js/landing-render.js?v=13"></script>
+<script src="js/config.js?v=14"></script>
+<script src="js/landing-samples.js?v=14"></script>
+<script src="js/landing-render.js?v=14"></script>
 <script>
 (function () {
   'use strict';
@@ -86,7 +86,8 @@
     var md = document.querySelector('meta[name="description"]');
     if (md) md.setAttribute('content', desc);
     var mt = document.querySelector('meta[name="theme-color"]');
-    var tc = { cream: '#FBF7F1', rose: '#FFF6F7', clean: '#F4F9FE', dark: '#0D0D11' }[page.theme || 'cream'];
+    var th = (R.THEMES && (R.THEMES[page.theme || 'cream'] || R.THEMES.cream)) || null;
+    var tc = (th && th.bg) || '#FBF7F1';
     if (mt) mt.setAttribute('content', tc);
 
     host.innerHTML = R.bodyHtml(page);
