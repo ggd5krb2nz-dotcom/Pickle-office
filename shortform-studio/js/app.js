@@ -500,6 +500,9 @@
 
   /* ── 렌더 ────────────────────────────────────────────────── */
   function render() {
+    /* 랜딩페이지 만들기 화면이 떠 있을 때는 그 화면이 직접 그립니다 */
+    if (state.view === 'landing') return;
+
     if (countEl) {
       if (state.plans.length) { countEl.hidden = false; countEl.textContent = String(state.plans.length); }
       else { countEl.hidden = true; }
@@ -1511,6 +1514,12 @@
       if (n === 'home') { goHome(); }
       else if (n === 'plans') { state.view = 'home'; state.filter = 'all'; setNav('plans'); render(); }
       else if (n === 'sample') { if (SAMPLE) openDetail(Object.assign({}, SAMPLE)); }
+      else if (n === 'lp') {
+        state.view = 'landing';
+        setNav('lp');
+        if (window.Landing) window.Landing.open('home');
+        else toast('랜딩페이지 모듈을 불러오지 못했어요 · 새로고침해 주세요', { warn: true });
+      }
       setSidebar(false);
     });
   });

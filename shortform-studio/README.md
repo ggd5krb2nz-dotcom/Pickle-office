@@ -4,6 +4,9 @@
 14단계 질문으로 요청을 남기면, 피클이 **기획안 · 대본 · 장면별 촬영·편집표 · 외주서 · 검수**까지 채워 넣고,
 그 결과를 이 앱에서 3개 탭(기획안 / 촬영·편집 / 검수·레퍼런스)으로 읽고 복사할 수 있습니다.
 
+2026-12-01에는 **🌐 랜딩페이지 만들기**(9단계 질문 → 가게 소개 페이지 한 장 → PC/휴대폰 미리보기 → 고치기 → 공개 링크)를 추가했습니다.
+영상이 데려온 손님이 머무를 페이지까지 이 앱에서 한 번에 만듭니다. (아래 6번 항목)
+
 - **주소**: https://ggd5krb2nz-dotcom.github.io/Pickle-office/shortform-studio/
 - **정적 사이트**: 빌드 없음. `index.html` 하나로 동작하고 GitHub Pages로 배포됩니다.
 - **로그인 잠금**: Supabase Auth 이메일 + 비밀번호(`signInWithPassword`). 회원가입 화면은 없습니다.
@@ -22,6 +25,7 @@
 2. [`supabase_setup.sql`](./supabase_setup.sql) 내용을 그대로 붙여넣고 **RUN**.
    - `public.reel_plans` 테이블, 인덱스, `updated_at` 자동 갱신 트리거, Realtime publication,
      그리고 **`authenticated` 사용자만** SELECT/INSERT/UPDATE/DELETE 할 수 있는 RLS 정책이 한 번에 설정됩니다.
+   - 랜딩페이지를 쓰려면 [`supabase_lp_setup.sql`](./supabase_lp_setup.sql)도 같은 방법으로 한 번 실행해 주세요(아래 6-3).
 3. 계정은 이미 있습니다(`cruxw@naver.com`). **Authentication → Providers → Email**에서
    **Allow new users to sign up** 이 꺼져 있는지 확인해 주세요. (켜져 있으면 publishable 키를 아는 누구나
    `signUp` API로 계정을 만들 수 있습니다. RLS는 '로그인한 사람'에게 열려 있으므로 이 스위치까지 꺼야 실제로 잠깁니다.)
@@ -190,8 +194,14 @@ js/config.js                       Supabase URL · publishable 키 · 테이블 
 js/auth.js                         Supabase Auth 로그인 게이트 (signInWithPassword · getSession · signOut)
 js/app.js                          홈 · 14단계 위자드 · 상세 3탭 뷰어 · 복사 · Realtime
 js/sample-plan.js                  [샘플] 기획안 (plan JSON 표준 예시)
+js/landing-samples.js              랜딩페이지 레퍼런스 시안 4종 (DB 저장 없음)
+js/landing-render.js               랜딩페이지 생성기 (미리보기·공개 페이지·HTML 다운로드가 같이 씀)
+js/landing.js                      랜딩페이지 만들기 화면 (9단계 위자드 · 미리보기 · 고치기 · 공개)
+css/landing.css                    랜딩페이지 화면 스타일 (손님용 페이지 스타일은 landing-render.js 안에)
+lp.html                            독립 공개 페이지 (로그인 없이 — lp.html?id=… / lp.html?sample=pilates)
 js/vendor/supabase-2.58.0.min.js   supabase-js v2 UMD 빌드 (MIT, 런타임 CDN 의존 없음)
-supabase_setup.sql                 테이블 · RLS(authenticated 전용) · 트리거 · Realtime
+supabase_setup.sql                 reel_plans 테이블 · RLS(authenticated 전용) · 트리거 · Realtime
+supabase_lp_setup.sql              landing_pages 테이블 · RLS(authenticated 전체 / anon은 published만) · 트리거
 ```
 
 ## 5. 참고
@@ -202,3 +212,79 @@ supabase_setup.sql                 테이블 · RLS(authenticated 전용) · 트
 - **샘플 지우기**: `js/sample-plan.js`를 비우면 홈의 샘플 카드가 자동으로 사라집니다.
 - **폰트**: Pretendard(CDN) → 없으면 시스템 폰트로 자연스럽게 대체됩니다.
 - 외부 CDN은 폰트 하나뿐이고, supabase-js는 저장소에 함께 들어 있습니다.
+
+---
+
+## 6. 🌐 랜딩페이지 만들기 (2026-12-01)
+
+릴스가 데려온 손님이 머무를 **가게 소개 페이지 한 장**을 9개 질문으로 만듭니다.
+만든 페이지는 **PC / 휴대폰(390px)** 으로 미리 보고, 고치고, 링크 하나로 공개합니다.
+
+### 6-1. 흐름
+| 단계 | 하는 일 |
+| --- | --- |
+| 질문 9개 | ① 가게 이름 ② 한 줄 소개 + 업종 태그 ③ 대표 메뉴·가격(4개, `가격은 상담 후에 알려 드려요`) ④ 다른 점 하나(`딱히 없어요`) ⑤ 손님 한마디(`정말 없어요` → 후기 섹션 생략) ⑥ 버튼(예약/문의/구매/찾아오기) + 링크·카톡·전화 ⑦ 주소·여는 시간(`온라인만 해요`, `시간은 문의로 안내해요`) ⑧ 사진 URL·디자인 톤 ⑨ 최종 확인 |
+| 요청 | `피클에게 랜딩페이지 요청하기` → `landing_pages`에 `status: 'requested'` + 이 앱이 만든 `page_data` 초안 저장 |
+| 미리보기 | PC / 휴대폰(390px) 토글. 실제 공개 페이지와 **같은 HTML**을 iframe으로 보여 줍니다 |
+| 고치기 | 이름·소개·이야기·후기·메뉴·버튼·주소·시간·사진·색상 톤을 바로 수정 후 저장 |
+| 공개 | `공개하기` → `status: 'published'`. `lp.html?id=<uuid>` 주소가 생기고 **로그인 없이** 열립니다 |
+| 내려받기 | `HTML 다운로드` — 스타일까지 들어 있는 한 장짜리 파일 (다른 호스팅에도 그대로 올릴 수 있음) |
+
+### 6-2. 레퍼런스 시안 4종 (로그인 없이 미리보기)
+| 키 | 이름 | 톤 | 업종 |
+| --- | --- | --- | --- |
+| `pilates` | 숨 필라테스 | 크림 내추럴 | 운동·스튜디오 |
+| `nail` | 손끝 네일 | 로지 뷰티 | 뷰티·네일 |
+| `laundry` | 새하얀 세탁 | 클린 블루 | 청소·이사·생활 |
+| `frame09` | FRAME/09 스튜디오 | 모던 다크 | 사진관·스튜디오 |
+
+- 앱 안: 왼쪽 **🌐 랜딩페이지 만들기 → 레퍼런스 시안**
+- 공개 주소: `lp.html?sample=pilates` / `?sample=nail` / `?sample=laundry` / `?sample=frame09`
+- `이 톤으로 시작`을 누르면 그 시안의 색·업종이 위자드에 미리 선택됩니다.
+
+### 6-3. Supabase 설정 (한 번만)
+1. https://supabase.com/dashboard/project/ehhuplgtmjhqlzqbjput/sql/new
+2. [`supabase_lp_setup.sql`](./supabase_lp_setup.sql) 전문을 붙여넣고 **RUN**.
+   - `public.landing_pages` 테이블 + 인덱스 + `updated_at` 트리거 + Realtime
+   - RLS: **authenticated는 전체 행 조회/추가/수정/삭제**, **anon은 `status = 'published'` 행만 조회**
+   - `grant select on landing_pages to anon` — 공개 페이지가 로그인 없이 열리려면 이 권한이 필요합니다.
+3. 실행 전에도 앱은 동작합니다: 목록이 **이 브라우저(localStorage)** 에만 저장되고, 공개 링크는 만들어지지 않습니다.
+
+### 6-4. landing_pages 구조
+| 컬럼 | 설명 |
+| --- | --- |
+| `id` | uuid, 자동 (`lp.html?id=…` 의 그 id) |
+| `title` | 제목 (예: `숨 필라테스 랜딩페이지`) |
+| `status` | `'requested'` → `'completed'` → `'published'` |
+| `brief` | 9단계 답변 (jsonb) |
+| `page_data` | 페이지 데이터 (jsonb) — 아래 구조. `page_data.html`에 완성 HTML을 넣어도 됩니다 |
+| `created_at` / `updated_at` | 자동 |
+
+```json
+{
+  "version": 1,
+  "name": "숨 필라테스",
+  "eyebrow": "울산 삼산동 · 소수정예 필라테스",
+  "tagline": "한 명씩 봐 주는 필라테스,\n몸이 먼저 편해집니다",
+  "theme": "cream | rose | clean | dark",
+  "hero_image": "https://…",
+  "story": { "title": "우리가 이렇게 하는 이유", "body": "…" },
+  "features": [{ "t": "1:4 소수정예", "d": "한 타임 네 명까지만." }],
+  "menu": [{ "name": "체험 수업 1회", "price": "20,000원", "note": "처음 오시는 분" }],
+  "menu_note": "가격은 상담 후에 알려 드려요",
+  "quote": { "text": "…", "from": "김O영 · 3개월째" },
+  "cta": { "label": "예약하기", "href": "https://pf.kakao.com/_…", "kind": "kakao | link | phone" },
+  "place": { "address": "울산 남구 …", "hours": "평일 07:00 – 21:00", "note": "일요일 휴무", "online_only": false },
+  "contact": { "phone": "052-000-0000", "detail": "카카오톡 채널 @숨필라테스" }
+}
+```
+`js/landing-samples.js`의 각 `page`가 그대로 예시입니다. 모든 키는 선택이고, 빠진 섹션은 그리지 않습니다.
+
+### 6-5. 피클이 완성본을 넣는 방법
+```sql
+update public.landing_pages
+set page_data = $json$ { "version": 1, "name": "…", "tagline": "…", "theme": "clean" } $json$::jsonb,
+    status = 'completed'
+where id = '페이지-uuid';
+```
+공개 중인 페이지를 고칠 때는 `status = 'published'`를 그대로 두고 `page_data`만 바꾸면 됩니다.
