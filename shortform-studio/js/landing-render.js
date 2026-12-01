@@ -36,11 +36,23 @@ window.LPRender = (function () {
   /* 업종별 기본 예시 사진 — 사용자가 사진을 올리지 않았을 때만 쓰고,
      화면에는 항상 '예시 사진'이라고 표시합니다. (스톡으로 실제 사례를 대체하지 않음)
      public/assets/lp/{theme}.jpg · 12종은 테마 이름과 같습니다. */
-  var EXAMPLE_PHOTO_THEMES = ['cream', 'rose', 'clean', 'dark', 'cafe', 'interior',
-    'clinic', 'lawyer', 'exportcar', 'flower', 'stay', 'academy'];
+  var EXAMPLE_PHOTOS = {
+    cream: 'pilates',
+    rose: 'nail',
+    clean: 'laundry',
+    dark: 'frame09',
+    cafe: 'cafe',
+    interior: 'interior',
+    clinic: 'clinic',
+    lawyer: 'lawyer',
+    exportcar: 'exportcar',
+    flower: 'flower',
+    stay: 'stay',
+    academy: 'academy'
+  };
 
   function assetUrl(theme, opts) {
-    var k = EXAMPLE_PHOTO_THEMES.indexOf(theme) >= 0 ? theme : 'cream';
+    var k = EXAMPLE_PHOTOS[theme] || EXAMPLE_PHOTOS.cream;
     var p = 'assets/lp/' + k + '.jpg';
     if (opts && opts.baseUrl) {
       try { return new URL(p, opts.baseUrl).href; } catch (e) {}
