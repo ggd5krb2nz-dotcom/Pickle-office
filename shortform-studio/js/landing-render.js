@@ -196,6 +196,7 @@ window.LPRender = (function () {
 '*,*::before,*::after{box-sizing:border-box}',
 'html{-webkit-text-size-adjust:100%}',
 'body.lp{margin:0;min-height:100vh;padding-bottom:96px;background:var(--bg);color:var(--ink);',
+'.lp{background:var(--bg);color:var(--ink);}',
 '  font-family:"Pretendard","Pretendard Variable",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;',
 '  font-size:15.5px;line-height:1.7;word-break:keep-all;-webkit-font-smoothing:antialiased;letter-spacing:-.01em}',
 '.lp{--bg:#FBF7F1;--card:#fff;--ink:#23201B;--muted:#6F675C;--accent:#8A6A46;--accent-ink:#FFF9F0;--line:#E8E0D3;--soft:#F3ECE1;--radius:22px;--hero-lh:1.22}',

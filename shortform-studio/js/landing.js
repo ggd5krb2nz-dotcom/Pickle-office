@@ -174,7 +174,8 @@
     render();
   }
 
-  async function insertProject(payload) {
+  async function insertProject(payload, opts) {
+    opts = opts || {};
     var cl = db();
     if (cl) {
       var res = await cl.from(TABLE).insert(payload)
@@ -183,6 +184,9 @@
       var d = describeDbError(res.error);
       if (!d.tableMissing) return { ok: false, error: d.text };
       st.tableMissing = true;
+    }
+    if (opts.allowLocal === false) {
+      return { ok: false, error: '저장소(landing_pages)가 아직 없어요 · Supabase에서 supabase_lp_setup.sql을 실행해 주세요.', tableMissing: true };
     }
     var row = Object.assign({
       id: 'local-' + Date.now(),
@@ -312,8 +316,10 @@
         var s = SAMPLES[k];
         return '<button class="sflp-mini__item" data-lp="open-sample" data-key="' + esc(k) + '">' +
           '<span class="sflp-thumb" data-tone="' + esc(s.page.theme) + '">' +
+            '<span class="sflp-thumb__eyebrow">' + esc(s.page.eyebrow) + '</span>' +
             '<span class="sflp-thumb__name">' + esc(s.page.name) + '</span>' +
             '<span class="sflp-thumb__line"></span><span class="sflp-thumb__line sflp-thumb__line--short"></span>' +
+            '<span class="sflp-thumb__btn">' + esc(s.page.cta.label) + '</span>' +
           '</span>' +
           '<span class="sflp-mini__label">' + esc(s.label) + '</span>' +
           '<span class="sflp-mini__tone">' + esc(s.toneLabel) + ' · ' + esc(s.industry) + '</span>' +
@@ -867,7 +873,7 @@
       '<label class="field"><span class="field__label">대표 사진 URL</span><input class="input" data-edit="hero_image" type="text" value="' + esc(p.hero_image) + '" /></label>' +
       '<p class="section-title" style="font-size:13.5px;margin:8px 0 0">색상 톤</p>' + toneOptions(st.editTheme || p.theme) +
       '<div class="sflp-edit__foot"><button class="btn btn--primary" data-lp="save-edit">저장하고 미리보기</button>' +
-      '<span class="hint">저장하면 아래 미리보기에 바로 반영됩니다.</span></div>' +
+      '<span class="hint">저장하면 미리보기 탭에 바로 반영됩니다.</span></div>' +
     '</div>';
   }
 
@@ -880,7 +886,7 @@
       var pr = mainEl.querySelector('[data-edit-menu-price="' + i + '"]');
       if (n && n.value.trim()) menu.push({ name: n.value.trim(), price: pr ? pr.value.trim() : '' });
     }
-    var theme = st.editTheme || p.theme;
+    var theme = p.theme || st.editTheme || 'cream';
     return {
       version: 1,
       name: val('name') || p.name,
@@ -927,7 +933,9 @@
     h += '<div class="sflp-pub__state">' + statusPill(item.status) +
       '<p class="sflp-pub__desc">' + (published
         ? '지금 손님이 이 주소로 들어오면 이 페이지가 보입니다.'
-        : (item.status === 'completed' ? '완성된 페이지입니다. 공개하면 링크를 아무에게나 보낼 수 있어요.' : '요청만 해 둔 상태입니다. 지금 화면 그대로 공개할 수 있어요.')) + '</p></div>';
+        : (item.local
+          ? '이 브라우저에만 저장된 초안입니다. 서버에 저장되면 공개 링크를 만들 수 있어요.'
+          : (item.status === 'completed' ? '완성된 페이지입니다. 공개하면 링크를 아무에게나 보낼 수 있어요.' : '요청만 해 둔 상태입니다. 지금 화면 그대로 공개할 수 있어요.'))) + '</p></div>';
     if (published && !item.local) {
       h += '<div class="sflp-share sflp-share--flat"><div><p class="sflp-share__label">공개 주소</p><p class="sflp-share__url">' + esc(publicUrl(item.id)) + '</p></div>' +
         '<div class="sflp-share__btns"><button class="btn btn--line btn--sm" data-lp="copy-link">링크 복사</button>' +
@@ -935,7 +943,7 @@
         '<div class="sflp-pub__actions"><button class="btn btn--line" data-lp="unpublish">공개 취소</button></div>';
     } else if (item.local) {
       h += '<div class="notice" style="margin-top:14px"><span>이 페이지는 <b>이 브라우저에만</b> 있어서 공개 링크를 만들 수 없어요. Supabase SQL Editor에서 <b>supabase_lp_setup.sql</b>을 실행한 뒤 새로 만들면 서버에 저장되고 공개할 수 있습니다.</span></div>' +
-        '<div class="sflp-pub__actions"><button class="btn btn--line" data-lp="download">HTML로 내려받기</button></div>';
+        '<div class="sflp-pub__actions"><button class="btn btn--primary" data-lp="publish">서버 저장 후 공개하기</button></div>';
     } else {
       h += '<div class="sflp-pub__actions"><button class="btn btn--primary btn--lg" data-lp="publish">공개하기</button></div>' +
         '<ul class="sflp-pub__notes">' +
@@ -953,8 +961,25 @@
   async function publish() {
     var item = st.current;
     if (!item) return;
-    if (item.local) { toast('서버 저장 후 공개할 수 있어요', { warn: true }); st.tab = 'publish'; render(); return; }
     var page = pageOf(item);
+
+    /* 이 브라우저에만 있는 초안이면 먼저 서버에 올리고 바로 공개합니다 */
+    if (item.local) {
+      var up = await insertProject({
+        title: item.title || '랜딩페이지',
+        status: 'published',
+        brief: O(item.brief),
+        page_data: page
+      }, { allowLocal: false });
+      if (!up.ok) { toast(up.error || '서버에 저장하지 못했어요', { warn: true, ms: 5600 }); return; }
+      writeLocal(readLocal().filter(function (r) { return r.id !== item.id; }));
+      st.current = up.data;
+      st.projects = st.projects.map(function (p) { return p.id === item.id ? up.data : p; });
+      st.tab = 'publish';
+      render();
+      toast('서버에 저장하고 공개했어요 · 공유 주소를 복사해 프로필에 넣으세요', { ms: 5600 });
+      return;
+    }
     var btn = mainEl.querySelector('[data-lp="publish"]');
     if (btn) { btn.disabled = true; btn.textContent = '공개하는 중…'; }
     var res = await updateProject(item.id, { status: 'published', page_data: page });
@@ -1056,6 +1081,7 @@
         if (st.view === 'project') {
           st.editDraft = readEdit(st.editDraft || pageOf(st.current));
           st.editDraft.theme = v;
+          st.editTheme = v;
           renderProject();
         } else { readStep(); st.wizard.answers.theme = v; renderWizard(); }
         break;
