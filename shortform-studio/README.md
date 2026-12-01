@@ -220,6 +220,8 @@ supabase_lp_setup.sql              landing_pages 테이블 · RLS(authenticated 
 릴스가 데려온 손님이 머무를 **가게 소개 페이지 한 장**을 9개 질문으로 만듭니다.
 만든 페이지는 **PC / 휴대폰(390px)** 으로 미리 보고, 고치고, 링크 하나로 공개합니다.
 
+![랜딩페이지 만들기 미리보기](docs/preview-landing.png)
+
 ### 6-1. 흐름
 | 단계 | 하는 일 |
 | --- | --- |

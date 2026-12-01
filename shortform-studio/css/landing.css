@@ -187,5 +187,7 @@
 }
 
 /* 서브 메뉴(내 프로젝트 · 레퍼런스 시안) */
-.nav__item--sub{ padding:7px 10px 7px 30px; font-size:13px; font-weight:600; color:var(--muted); }
+.nav__item--sub{ padding:7px 10px 7px 34px; font-size:13px; font-weight:600; color:var(--muted); }
+.nav__item--sub::before{ content:""; width:4px; height:4px; border-radius:50%; background:#C9C3DC; flex:0 0 auto; }
+.nav__item--sub.is-active::before{ background:var(--violet); }
 .nav__item--sub.is-active{ color:var(--violet-700); }
