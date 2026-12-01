@@ -528,8 +528,10 @@
         id: 'sample', title: SAMPLE.title, status: 'completed', sample: true,
         created_at: SAMPLE.created_at
       }) : '') + '</div>' +
-      '<div class="empty"><div class="empty__icon">🎬</div>' +
-        (state.plans.length ? '이 상태의 기획안은 아직 없어요.' : '아직 기획안이 없어요.<br>새 기획안을 만들면 피클이 채워 넣어요.') +
+      '<div class="empty" style="padding:30px 20px 10px">' +
+        (state.plans.length
+          ? '이 상태의 기획안은 아직 없어요.'
+          : '샘플로 화면을 먼저 둘러보세요.<br>새 기획안을 만들면 피클이 채워서 여기에 쌓아 줍니다.') +
       '</div>';
     } else {
       html += '<div class="plan-list">' + list.map(planItemHtml).join('') + '</div>';
@@ -550,7 +552,8 @@
     var meta = [];
     meta.push('<span class="pill ' + m.cls + '">' + (m.dot ? '<i class="pill__dot"></i>' : '') + m.label + '</span>');
     if (p.sample) meta.push('<span class="pill pill--sample">샘플</span>');
-    if (p.created_at) meta.push('<span>' + fmtDay(p.created_at) + ' 요청</span>');
+    if (p.sample) meta.push('<span>화면 미리보기용</span>');
+    else if (p.created_at) meta.push('<span>' + fmtDay(p.created_at) + ' 요청</span>');
     if (p.updated_at && p.status === 'completed') meta.push('<span>' + fmtDate(p.updated_at) + ' 완성</span>');
     return '<button class="plan-item" data-plan="' + esc(p.id) + '">' +
       '<span class="plan-item__thumb">' + esc(thumb) + '</span>' +
@@ -842,7 +845,7 @@
   /* ── 탭 1 · 기획안 ───────────────────────────────────────── */
   function planTabHtml(item) {
     var p = O(item.plan);
-    var sm = O(p.summary);
+    var sm = (typeof p.summary === 'string') ? { core_message: p.summary } : O(p.summary);
     var one = S(p.one_liner) || S(sm.core_message) || '';
     var format = S(p.format) || S(O(item.brief).format);
     var length = S(p.length) || S(O(item.brief).length);
@@ -944,7 +947,7 @@
     if (hooks.length) {
       h += '<section class="section"><div class="section__head"><h3>훅 후보 비교</h3><span class="hint">첫 3초만 바꿔 다시 찍어도 됩니다</span></div>' +
         '<div class="hook-grid">' + hooks.map(function (x) {
-          x = O(x);
+          x = (typeof x === 'string') ? { line: x } : O(x);
           var pick = !!x.picked;
           return '<article class="hook' + (pick ? ' is-pick' : '') + '">' +
             '<div class="hook__top"><span class="hook__type">' + esc(S(x.type) || '훅') + '</span>' +
@@ -1049,7 +1052,7 @@
         '<div class="table-wrap"><div class="table-scroll"><table class="data" style="min-width:720px">' +
         '<thead><tr><th style="width:92px"># (시간)</th><th style="width:46%">촬영 — 화면 · 찍는 법 · 폰 · 디렉팅</th><th>장치 · 편집 — 장치 · 컷 · 자막 · 효과 · 전환 · 의도</th></tr></thead><tbody>' +
         shots.map(function (s, i) {
-          s = O(s);
+          s = (typeof s === 'string') ? { shoot: { screen: s } } : O(s);
           var sh = (typeof s.shoot === 'object') ? O(s.shoot) : { screen: s.shoot };
           var ed = (typeof s.edit === 'object') ? O(s.edit) : { device: s.edit };
           var no = S(s.no) || String(i + 1);
