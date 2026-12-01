@@ -3,10 +3,11 @@
 -- Supabase 대시보드 → SQL Editor 에 이 파일 내용을 그대로 붙여넣고 RUN 하세요.
 --   https://supabase.com/dashboard/project/ehhuplgtmjhqlzqbjput/sql/new
 --
--- 권한 설계
+-- 권한 설계 (2026-12-02 보안 잠금)
 --   · authenticated(로그인한 윤영 님) : 모든 행 조회·추가·수정·삭제
---   · anon(로그인 없는 손님)          : status = 'published' 인 행만 조회
---     → 공개하기를 누른 페이지만 lp.html?id=… 로 열립니다.
+--   · anon(비로그인)                  : 아무 권한 없음 — 조회도 막습니다
+--     → lp.html?id=… / lp.html?sample=… 도 로그인 세션이 없으면
+--       스튜디오 로그인 화면(index.html)으로 돌아갑니다.
 --   · 이 파일은 reel_plans(릴스 기획안)와 따로 실행해도 되고, 함께 실행해도 됩니다.
 -- ─────────────────────────────────────────────────────────────
 
@@ -59,14 +60,11 @@ create policy "landing pages deletable by signed-in users"
   on public.landing_pages for delete to authenticated
   using (auth.uid() is not null);
 
--- 비로그인 손님: 공개(published)한 행만 읽기
-create policy "landing pages readable by anon when published"
-  on public.landing_pages for select to anon
-  using (status = 'published');
+-- 비로그인(anon): 정책을 만들지 않습니다. 예전에 만든 공개 정책이 있으면 지웁니다.
+drop policy if exists "landing pages readable by anon when published" on public.landing_pages;
 
 -- ── 3. 테이블 권한 ───────────────────────────────────────────
-revoke all on public.landing_pages from anon;
-grant select on public.landing_pages to anon;                      -- RLS가 published 행만 통과시킴
+revoke all on public.landing_pages from anon;                      -- anon 은 표 자체에 접근하지 못합니다
 grant select, insert, update, delete on public.landing_pages to authenticated;
 
 -- ── 4. updated_at 자동 갱신 ──────────────────────────────────

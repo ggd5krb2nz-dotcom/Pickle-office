@@ -137,6 +137,7 @@
       hideGate();
       if (badgeTextEl) badgeTextEl.textContent = '로그인됨';
       setMsg('');
+      if (changed) resumeAfterLogin();
     } else {
       showGate();
       if (badgeTextEl) badgeTextEl.textContent = '보안 로그인';
@@ -147,6 +148,21 @@
         try { cb(session || null); } catch (e) { console.warn('[auth]', e); }
       });
     }
+  }
+
+  /* lp.html 이 로그인 화면으로 보낼 때 적어 둔 원래 주소로 한 번만 돌아갑니다. */
+  function resumeAfterLogin() {
+    try {
+      var back = sessionStorage.getItem('sfs.afterLogin');
+      var at = Number(sessionStorage.getItem('sfs.afterLogin.at') || 0);
+      if (!back || !at || Date.now() - at > 10 * 60 * 1000) return;
+      var u = new URL(back, location.href);
+      if (u.origin !== location.origin || !/\/lp\.html$/.test(u.pathname)) return;
+      sessionStorage.removeItem('sfs.afterLogin');
+      sessionStorage.removeItem('sfs.afterLogin.at');
+      sessionStorage.removeItem('sfs.afterLogin.why');
+      location.replace(u.href);
+    } catch (e) { /* 저장소를 못 쓰는 환경이면 그냥 스튜디오에 머뭅니다 */ }
   }
 
   function signIn(email, password) {

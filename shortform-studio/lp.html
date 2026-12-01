@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" />
 <style>
-  /* 이 스타일은 데이터를 불러오는 동안/오류일 때만 쓰입니다.
+  /* 이 스타일은 로그인 확인·데이터를 불러오는 동안/오류일 때만 쓰입니다.
      페이지 본문 스타일은 js/landing-render.js 가 넣습니다. */
   html,body{ margin:0; min-height:100%; }
   body{
@@ -27,8 +27,9 @@
   .boot__title{ margin-top:2px; font-size:16.5px; font-weight:800; letter-spacing:-.02em; }
   .boot__desc{ font-size:13px; line-height:1.7; color:#6E6A85; }
   .boot__code{ font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; background:#fff; border:1px solid #E8E5F4; border-radius:10px; padding:7px 10px; color:#5847D6; word-break:break-all; }
-  .boot__link{ margin-top:6px; font-size:12.5px; color:#6C5CE7; text-decoration:none; font-weight:700; }
-  .boot__link:hover{ text-decoration:underline; }
+  .boot__link{ display:inline-flex; margin-top:6px; font-size:12.8px; color:#fff; background:#6C5CE7; text-decoration:none; font-weight:750; padding:10px 16px; border-radius:999px; }
+  .boot__link--ghost{ background:#fff; color:#5847D6; border:1px solid #E1DAFA; }
+  .boot__lock{ display:inline-flex; align-items:center; gap:5px; margin-top:2px; padding:4px 10px; border-radius:999px; background:#EEF0FF; color:#5145B8; font-size:11px; font-weight:750; }
   .boot[hidden]{ display:none; }
 </style>
 </head>
@@ -38,17 +39,18 @@
     <span class="boot__mark" aria-hidden="true">
       <svg viewBox="0 0 32 32" width="26" height="26"><rect width="32" height="32" rx="9" fill="#6C5CE7"/><circle cx="16" cy="16" r="6.6" fill="none" stroke="#fff" stroke-width="2"/><path d="M9.4 16h13.2M16 9.4c2 2.1 3 4.2 3 6.6s-1 4.5-3 6.6c-2-2.1-3-4.2-3-6.6s1-4.5 3-6.6z" fill="none" stroke="#fff" stroke-width="1.6"/></svg>
     </span>
-    <p class="boot__title" id="boot-title">페이지를 불러오는 중…</p>
-    <p class="boot__desc" id="boot-desc"></p>
+    <p class="boot__title" id="boot-title">로그인 확인 중…</p>
+    <p class="boot__desc" id="boot-desc">이 페이지는 숏폼레시피 스튜디오 계정으로 로그인해야 열립니다.</p>
     <span class="boot__spinner" id="boot-spin" aria-hidden="true"></span>
   </div>
 </div>
 
 <div id="lp-host"></div>
 
-<script src="js/config.js?v=16"></script>
-<script src="js/landing-samples.js?v=16"></script>
-<script src="js/landing-render.js?v=16"></script>
+<script src="js/vendor/supabase-2.58.0.min.js?v=18"></script>
+<script src="js/config.js?v=18"></script>
+<script src="js/landing-samples.js?v=18"></script>
+<script src="js/landing-render.js?v=18"></script>
 <script>
 (function () {
   'use strict';
@@ -59,19 +61,48 @@
   var spinEl = document.getElementById('boot-spin');
   var R = window.LPRender;
   var CFG = window.STUDIO_CONFIG || {};
+  var LOGIN_URL = 'index.html';
+  var afterLoginKey = 'sfs.afterLogin';
 
-  function fail(title, desc, extra) {
+  function fail(title, desc, extra, actions) {
     bootEl.hidden = false;
     if (spinEl) spinEl.remove();
     titleEl.textContent = title;
     descEl.innerHTML = desc || '';
+    var card = bootEl.querySelector('.boot__card');
     if (extra) {
       var p = document.createElement('p');
       p.className = 'boot__desc';
       p.innerHTML = extra;
-      descEl.parentNode.appendChild(p);
+      card.appendChild(p);
+    }
+    if (actions) {
+      var a = document.createElement('a');
+      a.className = 'boot__link';
+      a.href = actions.href || LOGIN_URL;
+      a.textContent = actions.label || '로그인 화면으로';
+      card.appendChild(a);
     }
     document.title = title + ' · 숏폼레시피 스튜디오';
+  }
+
+  /* ── 로그인 게이트 ───────────────────────────────────────
+     세션이 없으면 어떤 데이터도 조회·렌더링하지 않고
+     즉시 스튜디오 로그인 화면으로 보냅니다. */
+  function goLogin(reason) {
+    try {
+      sessionStorage.setItem(afterLoginKey, location.href);
+      sessionStorage.setItem(afterLoginKey + '.at', String(Date.now()));
+      sessionStorage.setItem(afterLoginKey + '.why', reason || 'login_required');
+    } catch (e) {}
+    if (spinEl) spinEl.remove();
+    titleEl.textContent = '로그인이 필요해요';
+    descEl.innerHTML = '이 페이지는 숏폼레시피 스튜디오 계정으로만 열 수 있어요.<br>로그인 화면으로 이동합니다.';
+    setTimeout(function () { location.replace(LOGIN_URL); }, 350);
+  }
+
+  function getParam(name) {
+    try { return new URLSearchParams(location.search).get(name) || ''; } catch (e) { return ''; }
   }
 
   function render(page) {
@@ -90,76 +121,120 @@
     var tc = (th && th.bg) || '#FBF7F1';
     if (mt) mt.setAttribute('content', tc);
 
-    host.innerHTML = R.bodyHtml(page);
+    host.innerHTML = R.bodyHtml(page, { baseUrl: location.href });
     bootEl.hidden = true;
     document.body.style.background = tc;
   }
 
-  function getParam(name) {
-    try { return new URLSearchParams(location.search).get(name) || ''; } catch (e) { return ''; }
+  var base = String(CFG.SUPABASE_URL || '').replace(/\/+$/, '');
+  var key = String(CFG.SUPABASE_ANON_KEY || '');
+  var SDK_OK = !!(window.supabase && window.supabase.createClient);
+  if (!base || !key || !SDK_OK) {
+    fail('연결 설정을 확인해 주세요', 'js/config.js 의 Supabase 주소·키와 로그인 모듈을 불러오지 못했어요.');
+    return;
+  }
+
+  var client;
+  try {
+    client = window.supabase.createClient(base, key, {
+      auth: {
+        storageKey: String(CFG.AUTH_KEY || 'shortform-studio.auth.v1'),
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: false,
+        flowType: 'pkce'
+      }
+    });
+  } catch (e) {
+    fail('로그인 모듈을 열지 못했어요', '잠시 뒤 새로고침해 주세요.');
+    return;
   }
 
   var sampleKey = getParam('sample');
   var id = (getParam('id') || '').trim();
 
-  if (sampleKey) {
-    var s = (window.LP_SAMPLES || {})[sampleKey];
-    if (!s) { fail('없는 시안이에요', '레퍼런스 시안 주소를 확인해 주세요.'); return; }
-    render(s.page);
-    return;
-  }
+  client.auth.getSession().then(function (res) {
+    var session = (res && res.data && res.data.session) || null;
+    if (!session || !session.access_token) { goLogin('no_session'); return; }
+    if (session.expires_at && session.expires_at * 1000 < Date.now() - 5000) { goLogin('expired'); return; }
+    start(session);
+  }).catch(function () {
+    goLogin('session_error');
+  });
 
-  if (!id) {
-    fail('주소가 조금 빠졌어요', '공개 주소 전체를 그대로 붙여 넣어 주세요.<br>예) <b>lp.html?id=…</b>');
-    return;
-  }
-
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
-    fail('주소 형식이 맞지 않아요', '링크가 중간에 잘렸는지 확인해 주세요.', '<code class="boot__code">' + id.replace(/[<>&"]/g, '') + '</code>');
-    return;
-  }
-
-  var base = String(CFG.SUPABASE_URL || '').replace(/\/+$/, '');
-  var key = String(CFG.SUPABASE_ANON_KEY || '');
-  if (!base || !key) { fail('연결 설정이 비어 있어요', 'js/config.js 의 Supabase 주소와 키를 확인해 주세요.'); return; }
-
-  var url = base + '/rest/v1/landing_pages?select=title,status,page_data&id=eq.' +
-    encodeURIComponent(id) + '&status=eq.published&limit=1';
-
-  fetch(url, {
-    headers: { apikey: key, Authorization: 'Bearer ' + key, Accept: 'application/json' }
-  }).then(function (res) {
-    if (!res.ok) {
-      return res.text().then(function (t) {
-        var msg = '';
-        try { msg = (JSON.parse(t) || {}).message || ''; } catch (e) {}
-        if (/could not find the table|does not exist/i.test(msg) || res.status === 404) {
-          throw new Error('TABLE');
-        }
-        throw new Error(msg || ('HTTP ' + res.status));
-      });
-    }
-    return res.json();
-  }).then(function (rows) {
-    var row = (rows && rows[0]) || null;
-    if (!row) {
-      fail('이 페이지는 아직 공개되지 않았어요',
-        '주소가 바뀌었거나 공개가 취소되었을 수 있어요.<br>만든 분에게 링크를 다시 확인해 주세요.');
+  function start(session) {
+    /* 샘플 시안도 로그인한 계정에서만 보이는 내부 미리보기입니다. */
+    if (sampleKey) {
+      var s = (window.LP_SAMPLES || {})[sampleKey];
+      if (!s) { fail('없는 시안이에요', '레퍼런스 시안 주소를 확인해 주세요.', '', { href: 'index.html#landing-refs', label: '시안 목록으로' }); return; }
+      render(s.page);
       return;
     }
-    var page = row.page_data;
-    if (!page || typeof page !== 'object') {
-      fail('페이지 내용이 아직 비어 있어요', '만든 분이 내용을 채우면 이 주소에서 바로 보입니다.');
+
+    if (!id) {
+      fail('주소가 조금 빠졌어요', '스튜디오에서 만든 페이지의 주소 전체를 그대로 붙여 넣어 주세요.<br>예) <b>lp.html?id=…</b>', '', { href: 'index.html', label: '스튜디오로' });
       return;
     }
-    render(page);
-  }).catch(function (err) {
-    if (String(err && err.message) === 'TABLE') {
-      fail('페이지 저장소가 아직 없어요', 'Supabase에 <b>landing_pages</b> 테이블을 만들면 공개 페이지가 열립니다.');
+
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+      fail('주소 형식이 맞지 않아요', '링크가 중간에 잘렸는지 확인해 주세요.', '<code class="boot__code">' + id.replace(/[<>&"]/g, '') + '</code>');
       return;
     }
-    fail('페이지를 불러오지 못했어요', '잠시 뒤 다시 열어 주세요.<br><span style="font-size:11.5px;color:#8D89A3">' +
-      String((err && err.message) || '').slice(0, 140).replace(/[<>&]/g, '') + '</span>');
+
+    var url = base + '/rest/v1/landing_pages?select=title,status,page_data&id=eq.' +
+      encodeURIComponent(id) + '&status=eq.published&limit=1';
+
+    fetch(url, {
+      headers: {
+        apikey: key,
+        Authorization: 'Bearer ' + session.access_token,
+        Accept: 'application/json'
+      }
+    }).then(function (res) {
+      if (res.status === 401 || res.status === 403) {
+        var err = new Error('AUTH');
+        err.status = res.status;
+        throw err;
+      }
+      if (!res.ok) {
+        return res.text().then(function (t) {
+          var msg = '';
+          try { msg = (JSON.parse(t) || {}).message || ''; } catch (e) {}
+          if (/could not find the table|does not exist/i.test(msg) || res.status === 404) {
+            throw new Error('TABLE');
+          }
+          throw new Error(msg || ('HTTP ' + res.status));
+        });
+      }
+      return res.json();
+    }).then(function (rows) {
+      var row = (rows && rows[0]) || null;
+      if (!row) {
+        fail('이 페이지는 아직 공개되지 않았어요',
+          '주소가 바뀌었거나 공개가 취소되었을 수 있어요.<br>스튜디오의 <b>내 프로젝트</b>에서 확인해 주세요.',
+          '', { href: 'index.html#landing-saved', label: '내 프로젝트로' });
+        return;
+      }
+      var page = row.page_data;
+      if (!page || typeof page !== 'object') {
+        fail('페이지 내용이 아직 비어 있어요', '스튜디오에서 내용을 채우면 이 주소에서 바로 보입니다.');
+        return;
+      }
+      render(page);
+    }).catch(function (err) {
+      if (err && err.message === 'AUTH') { goLogin('unauthorized'); return; }
+      if (String(err && err.message) === 'TABLE') {
+        fail('페이지 저장소가 아직 없어요', 'Supabase에 <b>landing_pages</b> 테이블을 만들면 페이지가 열립니다.');
+        return;
+      }
+      fail('페이지를 불러오지 못했어요', '잠시 뒤 다시 열어 주세요.<br><span style="font-size:11.5px;color:#8D89A3">' +
+        String((err && err.message) || '').slice(0, 140).replace(/[<>&]/g, '') + '</span>');
+    });
+  }
+
+  /* 보던 중 로그아웃되면 화면을 지우고 로그인으로 보냅니다. */
+  client.auth.onAuthStateChange(function (event, session) {
+    if (event === 'SIGNED_OUT' || (!session && event !== 'INITIAL_SESSION')) goLogin('signed_out');
   });
 })();
 </script>

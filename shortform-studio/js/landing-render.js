@@ -33,6 +33,21 @@ window.LPRender = (function () {
     academy:  { label: '바이올렛 에이전시', note: '바이올렛·그라데이션 · 교육·클래스', serif: false, layout: 'agency', bg: '#F5F3FF', swatch: ['#6C5CE7', '#F5F3FF', '#191233'] }
   };
 
+  /* 업종별 기본 예시 사진 — 사용자가 사진을 올리지 않았을 때만 쓰고,
+     화면에는 항상 '예시 사진'이라고 표시합니다. (스톡으로 실제 사례를 대체하지 않음)
+     public/assets/lp/{theme}.jpg · 12종은 테마 이름과 같습니다. */
+  var EXAMPLE_PHOTO_THEMES = ['cream', 'rose', 'clean', 'dark', 'cafe', 'interior',
+    'clinic', 'lawyer', 'exportcar', 'flower', 'stay', 'academy'];
+
+  function assetUrl(theme, opts) {
+    var k = EXAMPLE_PHOTO_THEMES.indexOf(theme) >= 0 ? theme : 'cream';
+    var p = 'assets/lp/' + k + '.jpg';
+    if (opts && opts.baseUrl) {
+      try { return new URL(p, opts.baseUrl).href; } catch (e) {}
+    }
+    return p;
+  }
+
   /* 업종 태그 → 기본 톤 + 기본 강점 3개 (질문 2에서 업종을 고르면 자동 적용) */
   var CATEGORY_PRESETS = {
     '식당·카페': { theme: 'cafe', features: [
@@ -201,6 +216,8 @@ window.LPRender = (function () {
       tagline: S(d.tagline).trim(),
       theme: themeOf(d.theme),
       hero_image: S(d.hero_image).trim(),
+      trust_image: S(d.trust_image).trim(),
+      trust_caption: S(d.trust_caption).trim(),
       story: { title: S(O(d.story).title).trim() || '우리 이야기', body: S(O(d.story).body).trim() },
       features: A(d.features).map(function (f) {
         f = O(f);
@@ -275,8 +292,12 @@ window.LPRender = (function () {
 '.lp-name{margin-top:16px;font-size:44px;line-height:var(--hero-lh);font-weight:800;letter-spacing:-.045em}',
 '.lp-tag{white-space:pre-line;margin-top:14px;font-size:19px;line-height:1.6;color:var(--muted)}',
 '.lp-hero-cta{display:flex;flex-wrap:wrap;gap:9px;margin-top:26px}',
-'.lp-heroimg{margin-top:26px;border-radius:var(--radius);overflow:hidden;background:var(--soft);aspect-ratio:4/3}',
+'.lp-heroimg{margin-top:26px;border-radius:var(--radius);overflow:hidden;background:var(--soft);aspect-ratio:4/3;position:relative}',
 '.lp-heroimg img{width:100%;height:100%;object-fit:cover}',
+'.lp-photo-tag{position:absolute;left:10px;bottom:10px;padding:5px 10px;border-radius:999px;background:rgba(20,18,30,.62);color:#fff;font-size:10.5px;font-weight:700;letter-spacing:.02em;backdrop-filter:blur(3px)}',
+'.lp-trust{margin:30px 0 8px;border-radius:var(--radius);overflow:hidden;background:var(--soft);position:relative}',
+'.lp-trust img{width:100%;max-height:320px;object-fit:cover}',
+'.lp-trust figcaption{padding:10px 14px;font-size:12px;color:var(--muted);background:var(--card)}',
 '.lp-chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:20px}',
 '.lp-chip{font-size:12px;font-weight:650;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:5px 11px;background:var(--card)}',
 '/* section */',
@@ -527,10 +548,13 @@ window.LPRender = (function () {
   function ctaLabel(p) { return p.cta.label || '문의하기'; }
   function ctaHref(p) { return href(p.cta.href, p.cta.kind); }
 
-  function bodyHtml(raw) {
+  function bodyHtml(raw, opts) {
     var p = normalize(raw);
     var link = ctaHref(p);
     var tel = p.contact.phone ? href(p.contact.phone, 'phone') : '';
+    var photo = p.hero_image
+      ? { src: p.hero_image, example: false }
+      : { src: assetUrl(p.theme, opts), example: true };   /* 직접 올린 사진이 항상 우선 */
     var chips = [];
     if (p.eyebrow) chips.push(p.eyebrow.split('·')[0].trim());
     if (p.place.online_only) chips.push('온라인 운영');
@@ -543,7 +567,9 @@ window.LPRender = (function () {
     if (p.eyebrow) h.push('<p class="lp-eyebrow">' + esc(p.eyebrow) + '</p>');
     h.push('<h1 class="lp-name">' + nl2br(p.name) + '</h1>');
     if (p.tagline) h.push('<p class="lp-tag">' + nl2br(p.tagline) + '</p>');
-    if (p.hero_image) h.push('<figure class="lp-heroimg"><img src="' + esc(p.hero_image) + '" alt="' + esc(p.name) + ' 사진" loading="lazy" /></figure>');
+    h.push('<figure class="lp-heroimg"><img src="' + esc(photo.src) + '" alt="' + esc(p.name) + (photo.example ? ' 업종 예시 사진' : ' 사진') + '" loading="lazy" />' +
+      (photo.example ? '<figcaption class="lp-photo-tag">예시 사진 · ' + esc(p.eyebrow || p.name) + '</figcaption>' : '') +
+      '</figure>');
     h.push('<div class="lp-hero-cta">' +
       '<a class="lp-btn" href="' + esc(link || '#info') + '">' + esc(ctaLabel(p)) + icon('arrow') + '</a>' +
       (tel && link !== tel ? '<a class="lp-btn lp-btn--ghost" href="' + esc(tel) + '">' + icon('phone') + '전화하기</a>' : '') +
@@ -617,6 +643,12 @@ window.LPRender = (function () {
     }
     h.push('</div></section>');
 
+    /* trust photo (직접 올린 신뢰 사진이 있을 때만 · 절차·CTA 옆에 배치) */
+    if (p.trust_image) {
+      h.push('<figure class="lp-trust"><img src="' + esc(p.trust_image) + '" alt="' + esc(p.name) + ' 작업·공간 사진" loading="lazy" />' +
+        (p.trust_caption ? '<figcaption>' + esc(p.trust_caption) + '</figcaption>' : '') + '</figure>');
+    }
+
     /* closing */
     h.push('<section class="lp-close">' +
       '<p class="lp-close-t">' + esc(p.name) + '에<br>편하게 연락 주세요</p>' +
@@ -667,7 +699,7 @@ window.LPRender = (function () {
       '<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />\n' +
       '<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" />\n' +
       '<style>\n' + css() + '\n</style>\n</head>\n<body class="lp" style="background:' + themeColor + '">\n' +
-      bodyHtml(p) + '\n</body>\n</html>';
+      bodyHtml(p, { baseUrl: opts.baseUrl || location.href }) + '\n</body>\n</html>';
   }
 
   /* ── 9단계 답변 → page_data 초안 ────────────────────────── */

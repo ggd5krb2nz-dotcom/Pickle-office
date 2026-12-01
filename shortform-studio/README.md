@@ -4,10 +4,11 @@
 14단계 질문으로 요청을 남기면, 피클이 **기획안 · 대본 · 장면별 촬영·편집표 · 외주서 · 검수**까지 채워 넣고,
 그 결과를 이 앱에서 3개 탭(기획안 / 촬영·편집 / 검수·레퍼런스)으로 읽고 복사할 수 있습니다.
 
-2026-12-01에는 **🌐 랜딩페이지 만들기**(9단계 질문 → 가게 소개 페이지 한 장 → PC/휴대폰 미리보기 → 고치기 → 공개 링크)를 추가했습니다.
+2026-12-01에는 **🌐 랜딩페이지 만들기**(9단계 질문 → 가게 소개 페이지 한 장 → PC/휴대폰 미리보기 → 고치기 → 내부 링크)를 추가했습니다.
 영상이 데려온 손님이 머무를 페이지까지 이 앱에서 한 번에 만듭니다. (아래 6번 항목)
 
 - **주소**: https://ggd5krb2nz-dotcom.github.io/Pickle-office/shortform-studio/
+- **전체 로그인 잠금 (2026-12-02)**: 기획안·랜딩·사진·저장 데이터는 로그인한 계정만 봅니다. 랜딩 주소(`lp.html?…`)도 세션이 없으면 스튜디오 로그인 화면으로 돌아갑니다.
 - **정적 사이트**: 빌드 없음. `index.html` 하나로 동작하고 GitHub Pages로 배포됩니다.
 - **로그인 잠금**: Supabase Auth 이메일 + 비밀번호(`signInWithPassword`). 회원가입 화면은 없습니다.
 - **세션 공유**: 합동 비서실(`pickle-office`)과 같은 오리진·같은 세션 키를 써서, 한쪽에 로그인하면 다른 쪽도 열립니다.
@@ -196,12 +197,13 @@ js/app.js                          홈 · 14단계 위자드 · 상세 3탭 뷰�
 js/sample-plan.js                  [샘플] 기획안 (plan JSON 표준 예시)
 js/landing-samples.js              랜딩페이지 레퍼런스 시안 12종 (DB 저장 없음)
 js/landing-render.js               랜딩페이지 생성기 (테마 12종 · 미리보기·공개 페이지·HTML 다운로드가 같이 씀)
+assets/lp/{theme}.jpg              업종별 기본 예시 사진 12장 (경량 JPEG, 화면에 '예시 사진' 표시)
 js/landing.js                      랜딩페이지 만들기 화면 (9단계 위자드 · 미리보기 · 고치기 · 공개)
 js/reel-refs.js                    🔥 터진 릴스 레퍼런스 데이터 (4단계 구조 · 15개)
 js/reel-library.js                 🔥 터진 릴스 레퍼런스 화면 (검색 · 업종 칩 · 상세 · 위자드 연결)
 css/reels.css                      레퍼런스 카드(9:16) · 상세 모달 스타일
 css/landing.css                    랜딩페이지 화면 스타일 (손님용 페이지 스타일은 landing-render.js 안에)
-lp.html                            독립 공개 페이지 (로그인 없이 — lp.html?id=… / lp.html?sample=pilates)
+lp.html                            랜딩 페이지 보기 (로그인 전용 — lp.html?id=… / lp.html?sample=pilates)
 js/vendor/supabase-2.58.0.min.js   supabase-js v2 UMD 빌드 (MIT, 런타임 CDN 의존 없음)
 supabase_setup.sql                 reel_plans 테이블 · RLS(authenticated 전용) · 트리거 · Realtime
 supabase_lp_setup.sql              landing_pages 테이블 · RLS(authenticated 전체 / anon은 published만) · 트리거
@@ -209,8 +211,9 @@ supabase_lp_setup.sql              landing_pages 테이블 · RLS(authenticated 
 
 ## 5. 참고
 
-- **로그인 없이는 아무것도 보이지 않습니다**: 세션 확인 전에는 `reel_plans`를 조회하지도 않고,
-  `html.is-locked` 상태로 앱을 화면에서 감춥니다. 서버 쪽에서도 RLS가 anon 키 접근을 거부합니다.
+- **로그인 없이는 아무것도 보이지 않습니다**: 세션 확인 전에는 `reel_plans`·`landing_pages`를 조회하지도 않고,
+  `html.is-locked` 상태로 앱을 화면에서 감춥니다. `lp.html`도 세션이 없으면 로그인 화면으로 돌아갑니다.
+  서버 쪽에서도 RLS와 `revoke … from anon`이 비로그인 키 접근을 거부합니다(`supabase_lp_lock.sql`).
 - **비밀번호 재설정**은 Supabase 대시보드 → Authentication → Users 에서 하면 됩니다.
 - **샘플 지우기**: `js/sample-plan.js`를 비우면 홈의 샘플 카드가 자동으로 사라집니다.
 - **폰트**: Pretendard(CDN) → 없으면 시스템 폰트로 자연스럽게 대체됩니다.
@@ -232,10 +235,10 @@ supabase_lp_setup.sql              landing_pages 테이블 · RLS(authenticated 
 | 요청 | `피클에게 랜딩페이지 요청하기` → `landing_pages`에 `status: 'requested'` + 이 앱이 만든 `page_data` 초안 저장 |
 | 미리보기 | PC / 휴대폰(390px) 토글. 실제 공개 페이지와 **같은 HTML**을 iframe으로 보여 줍니다 |
 | 고치기 | 이름·소개·이야기·후기·메뉴·버튼·주소·시간·사진·색상 톤을 바로 수정 후 저장 |
-| 공개 | `공개하기` → `status: 'published'`. `lp.html?id=<uuid>` 주소가 생기고 **로그인 없이** 열립니다 |
+| 링크 | `내부 링크 켜기` → `status: 'published'`. `lp.html?id=<uuid>` 주소가 생기고 **로그인한 계정에서만** 열립니다 |
 | 내려받기 | `HTML 다운로드` — 스타일까지 들어 있는 한 장짜리 파일 (다른 호스팅에도 그대로 올릴 수 있음) |
 
-### 6-2. 레퍼런스 시안 12종 (로그인 없이 미리보기)
+### 6-2. 레퍼런스 시안 12종 (로그인 후 미리보기 · 예시)
 | 키 | 이름 | 톤(구성) | 업종 |
 | --- | --- | --- | --- |
 | `pilates` | 숨 필라테스 | 크림 내추럴 (editorial) | 운동·스튜디오 |
@@ -254,15 +257,17 @@ supabase_lp_setup.sql              landing_pages 테이블 · RLS(authenticated 
 - 테마는 **색만 다른 게 아니라 구성(layout)이 다릅니다** — 배너형 히어로, 격자형 특징, 카드형 섹션,
   숫자 밴드(stats), 모서리·타이포·메뉴 표현이 테마마다 달라요.
 - 앱 안: 왼쪽 **🌐 랜딩페이지 만들기 → 레퍼런스 시안**
-- 공개 주소: `lp.html?sample=cafe` 처럼 키를 바꿔 열면 됩니다.
+- 주소: `lp.html?sample=cafe` 처럼 키를 바꿔 열면 됩니다. (로그인 세션이 있어야 열립니다.)
+- 카드 썸네일은 색 박스가 아니라 **실제 페이지를 iframe으로 그린 미니 프리뷰**이고, 카드마다 `예시` 배지가 붙습니다.
 - `이 톤으로 시작`을 누르면 그 시안의 색·업종이 위자드에 미리 선택됩니다.
 
-### 6-3. Supabase 설정 (한 번만)
+### 6-3. Supabase 설정 (한 번만 + 잠금 SQL)
 1. https://supabase.com/dashboard/project/ehhuplgtmjhqlzqbjput/sql/new
 2. [`supabase_lp_setup.sql`](./supabase_lp_setup.sql) 전문을 붙여넣고 **RUN**.
    - `public.landing_pages` 테이블 + 인덱스 + `updated_at` 트리거 + Realtime
-   - RLS: **authenticated는 전체 행 조회/추가/수정/삭제**, **anon은 `status = 'published'` 행만 조회**
-   - `grant select on landing_pages to anon` — 공개 페이지가 로그인 없이 열리려면 이 권한이 필요합니다.
+   - RLS: **authenticated는 전체 행 조회/추가/수정/삭제**, **anon은 권한 없음**
+   - `revoke select on landing_pages from anon` — 비로그인 접근은 DB에서도 막습니다.
+   - 이미 예전 파일을 실행했다면 [`supabase_lp_lock.sql`](./supabase_lp_lock.sql)을 한 번 더 실행해 주세요(공개 정책 제거 + anon SELECT 회수).
 3. 실행 전에도 앱은 동작합니다: 목록이 **이 브라우저(localStorage)** 에만 저장되고, 공개 링크는 만들어지지 않습니다.
 
 ### 6-4. landing_pages 구조

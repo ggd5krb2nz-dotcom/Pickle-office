@@ -92,7 +92,44 @@
 [data-tone="stay"]{ --t-bg:#F7F2E7; --t-ink:#2B2419; --t-accent:#7C6547; --t-accent-ink:#FFFDF6; --t-muted:#77695A; --t-line:#E7DDCA; }
 [data-tone="academy"]{ --t-bg:#F5F3FF; --t-ink:#191233; --t-accent:#6C5CE7; --t-accent-ink:#FFFFFF; --t-muted:#655C84; --t-line:#E5DFFB; }
 
-/* ── 시안 그리드 ──────────────────────────────────────────── */
+/* ── 실제 페이지 미니 프리뷰 (iframe) ─────────────── */
+.sflp-live{
+  position:relative; display:block; width:100%; height:168px;
+  border-radius:14px; overflow:hidden; border:1px solid var(--line); background:#fff;
+  transition:transform .14s, box-shadow .16s;
+}
+.sflp-live--lg{ height:300px; border-radius:16px; }
+.sflp-live__frame{ display:block; width:100%; height:100%; border:0; pointer-events:none; background:#fff; }
+.sflp-live__tag{
+  position:absolute; top:8px; left:8px; z-index:2;
+  padding:3px 8px; border-radius:999px; background:rgba(20,18,30,.62); color:#fff;
+  font-size:10px; font-weight:750; letter-spacing:.04em;
+}
+.sflp-mini__item:hover .sflp-live{ transform:translateY(-2px); box-shadow:var(--shadow); }
+.sflp-live-btn{ display:block; width:100%; padding:0; border:0; background:transparent; text-align:left; }
+.sflp-sample .sflp-live{ border:0; border-radius:0; height:280px; }
+.sflp-sample .sflp-live__tag{ top:10px; left:10px; }
+
+.badge-example{
+  display:inline-flex; align-items:center; margin-left:6px; vertical-align:1px;
+  padding:2px 7px; border-radius:999px; background:#EEF3FF; color:#3A63D8;
+  font-size:10.5px; font-weight:750; letter-spacing:.02em;
+}
+
+/* ── 필수/선택 · 검증 안내 ─────────────────────── */
+.req,.opt{
+  display:inline-flex; align-items:center; margin-left:6px; padding:2px 7px; border-radius:999px;
+  font-size:10.5px; font-weight:750; letter-spacing:.02em;
+}
+.req{ background:#FFF1E8; color:#B4530A; }
+.opt{ background:#F1F0F6; color:#817C96; }
+.qcard__err{ display:none; margin-top:10px; padding:9px 12px; border-radius:10px; background:#FFF4F4; border:1px solid #F6D6D6; color:#B23A3A; font-size:12.6px; font-weight:650; line-height:1.55; }
+.qcard__err.is-on{ display:block; }
+.input.is-invalid,.textarea.is-invalid{ border-color:#E6A3A3; background:#FFFBFB; box-shadow:0 0 0 4px rgba(214,74,74,.09); }
+
+.notice--sample{ background:#F5F8FF; border-color:#DCE6FF; color:#2C4C9C; }
+
+/* ── 시안 그리드 ────────────────────────────────────────── */
 .sflp-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(248px,1fr)); gap:14px; margin-top:16px; }
 .sflp-sample{ border:1px solid var(--line); border-radius:18px; background:#fff; overflow:hidden; box-shadow:var(--shadow-sm); display:grid; }
 .sflp-sample .sflp-thumb{ border:0; border-radius:0; }

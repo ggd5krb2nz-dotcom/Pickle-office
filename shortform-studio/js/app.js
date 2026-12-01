@@ -31,7 +31,7 @@
     tableMissing: false,
     listError: '',
     filter: 'all',
-    view: 'home',      // home | wizard | detail
+    view: 'home',      // home | plans | wizard | detail | reels | landing
     currentId: null,
     current: null,     // {id,title,status,brief,plan,created_at,sample}
     detailError: '',
@@ -39,6 +39,18 @@
     wizard: { step: 0, answers: {}, title: '' },
     busy: false
   };
+
+  /* ── 화면 주소(hash) — 새로고침·뒤로가기에서 그 화면 유지 ────── */
+  var hashLock = false;
+  function setHash(h) {
+    if (hashLock || !h) return;
+    if (location.hash === h) return;
+    try { history.pushState(null, '', h); } catch (e) { location.hash = h; }
+  }
+  function replaceHash(h) {
+    if (!h || location.hash === h) return;
+    try { history.replaceState(null, '', h); } catch (e) {}
+  }
 
   /* ── 유틸 ────────────────────────────────────────────────── */
   function esc(v) {
@@ -319,24 +331,41 @@
   }
 
   function goHome() {
+    if (window.Landing) window.Landing.close();
     state.view = 'home';
     state.currentId = null;
     state.current = null;
     setNav('home');
     render();
+    setHash('#home');
+    window.scrollTo({ top: 0 });
+  }
+
+  function goPlans() {
+    if (window.Landing) window.Landing.close();
+    state.view = 'plans';
+    state.currentId = null;
+    state.current = null;
+    state.filter = 'all';
+    setNav('plans');
+    render();
+    setHash('#saved');
+    window.scrollTo({ top: 0 });
   }
 
   function openDetail(item) {
+    if (window.Landing) window.Landing.close();
     state.view = 'detail';
     state.currentId = item.id;
     state.current = item;
     state.tab = item.status === 'completed' && item.plan ? 'plan' : 'brief';
     state.detailError = '';
-    setNav('plans');
+    setNav(item.sample ? 'sample' : 'plans');
     setSidebar(false);
     render();
     mainEl.scrollTop = 0;
     window.scrollTo({ top: 0 });
+    setHash(item.sample ? '#sample' : '#plan/' + encodeURIComponent(item.id));
   }
 
   async function openPlanById(id) {
@@ -356,13 +385,65 @@
   }
 
   function startWizard() {
+    if (window.Landing) window.Landing.close();
     state.view = 'wizard';
     state.wizard = { step: 0, answers: {}, title: '' };
     setNav('new');
     setSidebar(false);
     render();
     mainEl.scrollTop = 0;
+    window.scrollTo({ top: 0 });
+    setHash('#new');
   }
+
+  function goReels() {
+    if (window.Landing) window.Landing.close();
+    state.view = 'reels';
+    state.currentId = null;
+    setNav('reels');
+    if (window.ReelLibrary) window.ReelLibrary.render();
+    else { toast('레퍼런스 라이브러리를 불러오지 못했어요 · 새로고침해 주세요', { warn: true }); goHome(); return; }
+    setHash('#reels');
+    window.scrollTo({ top: 0 });
+  }
+
+  function applyHash() {
+    if (!state.session) return;
+    var raw = S(location.hash).replace(/^#/, '');
+    var p = raw ? raw.split('/') : [];
+    if (p[0] !== 'landing' && window.Landing) window.Landing.close();
+    hashLock = true;
+    try {
+      if (!raw || p[0] === 'home') {
+        state.view = 'home'; state.currentId = null; state.current = null; state.filter = 'all';
+        setNav('home'); render(); window.scrollTo({ top: 0 });
+      } else if (p[0] === 'saved') {
+        state.view = 'plans'; state.currentId = null; state.current = null;
+        setNav('plans'); render();
+      } else if (p[0] === 'new') {
+        state.view = 'wizard';
+        if (!state.wizard || state.wizard.step == null) state.wizard = { step: 0, answers: {}, title: '' };
+        setNav('new'); render();
+      } else if (p[0] === 'sample') {
+        if (SAMPLE) {
+          state.view = 'detail'; state.currentId = 'sample'; state.current = Object.assign({}, SAMPLE);
+          state.tab = 'plan'; setNav('sample'); render();
+        } else { state.view = 'home'; setNav('home'); render(); }
+      } else if (p[0] === 'reels') {
+        state.view = 'reels'; state.currentId = null; setNav('reels');
+        if (window.ReelLibrary) window.ReelLibrary.render(); else renderHome();
+      } else if (p[0] === 'plan' && p[1]) {
+        openPlanById(decodeURIComponent(p[1]));
+      } else if (p[0] === 'landing') {
+        state.view = 'landing'; setNav('lp');
+        if (window.Landing) window.Landing.openFromHash(location.hash);
+      } else {
+        state.view = 'home'; setNav('home'); render();
+      }
+    } finally { hashLock = false; }
+  }
+  window.addEventListener('popstate', applyHash);
+  window.addEventListener('hashchange', function () { if (!hashLock) applyHash(); });
 
   /* ── 위자드 정의 ─────────────────────────────────────────── */
   var STEPS = [
@@ -510,12 +591,52 @@
     if (topCountEl) topCountEl.textContent = '기획안 ' + state.plans.length;
 
     if (state.view === 'wizard') renderWizard();
-    else if (state.view === 'detail') { renderDetail(); restoreChecks(); }
+    else if (state.view === 'plans') renderPlans();
+    else if (state.view === 'detail') { renderDetail(); restoreChecks(); syncReviewPill(); }
     else if (state.view === 'reels') {
       if (window.ReelLibrary) window.ReelLibrary.render();
       else renderHome();
     }
     else renderHome();
+  }
+
+  /* 검수 진행 상태 — 체크박스와 기획안 상태가 어긋나지 않게 같은 값을 씁니다.
+     저장 키에 plan.updated_at 을 넣어, 기획안이 새로 완성되면 검수를 다시 시작합니다. */
+  function checkKey(item, id) {
+    var stamp = item && item.updated_at ? String(item.updated_at).replace(/[^0-9]/g, '').slice(0, 14) : 'v0';
+    return 'sfs.check.' + ((item && item.id) || 'x') + '.' + stamp + '.' + id;
+  }
+
+  function reviewKeys(item) {
+    var rv = O(O(item.plan).review);
+    var keys = [];
+    A(rv.hook_checks).forEach(function (x, i) { keys.push({ id: 'hook-' + i, def: !!O(x).ok }); });
+    A(rv.selling_point_steps).forEach(function (x, i) { keys.push({ id: 'step-' + i, def: false }); });
+    return keys;
+  }
+
+  function reviewStats(item) {
+    var keys = reviewKeys(item);
+    if (!keys.length) return null;
+    var done = 0;
+    keys.forEach(function (k) {
+      var stored = null;
+      try { stored = localStorage.getItem(checkKey(item, k.id)); } catch (e) {}
+      var on = stored == null ? k.def : stored === '1';
+      if (on) done += 1;
+    });
+    return { done: done, total: keys.length };
+  }
+
+  function syncReviewPill() {
+    var el = document.getElementById('review-pill');
+    if (!el) return;
+    var s = reviewStats(state.current || {});
+    if (!s) { el.hidden = true; return; }
+    el.hidden = false;
+    el.classList.remove('pill--line', 'pill--ok', 'pill--wait');
+    el.classList.add(s.done === s.total ? 'pill--ok' : 'pill--wait');
+    el.innerHTML = (s.done === s.total ? '<i class="pill__dot"></i>' : '') + '검수 ' + s.done + '/' + s.total + (s.done === s.total ? ' 완료' : '');
   }
 
   /* 검수 체크박스는 이 브라우저에만 기억합니다(기획안 데이터는 건드리지 않음) */
@@ -565,7 +686,8 @@
 
     /* 목록 */
     html += '<div class="block-head"><h2>내 기획안 저장소</h2>' +
-      '<button class="btn btn--soft btn--sm" data-act="reload">새로고침</button></div>';
+      '<span style="display:flex;gap:6px"><button class="btn btn--soft btn--sm" data-act="reload">새로고침</button>' +
+      '<button class="btn btn--line btn--sm" data-act="open-saved">저장소 전체 보기</button></span></div>';
 
     if (state.loaded && state.plans.length) {
       var filters = [['all', '전체 ' + total], ['requested', '요청됨 ' + req], ['completed', '완료 ' + done]];
@@ -599,6 +721,48 @@
       }
     }
 
+    html += '</div>';
+    mainEl.innerHTML = html;
+  }
+
+  /* ── 내 기획안 저장소 (사이드바 메뉴의 그 화면) ─────────────── */
+  function renderPlans() {
+    setNav('plans');
+    setCrumbs(['내 기획안 저장소']);
+    var total = state.plans.length;
+    var req = state.plans.filter(function (p) { return p.status === 'requested'; }).length;
+    var done = state.plans.filter(function (p) { return p.status === 'completed'; }).length;
+    var list = state.plans.filter(function (p) {
+      return state.filter === 'all' || p.status === state.filter;
+    });
+
+    var html = '<div class="wrap"><div class="detail__head"><div>' +
+      '<h1 class="detail__title">내 기획안 저장소</h1>' +
+      '<p class="detail__sub"><span>기획안 ' + total + '개</span><span>요청됨 ' + req + '</span><span>완료 ' + done + '</span></p></div>' +
+      '<button class="btn btn--primary" data-act="new">+ 새 기획안</button></div>';
+
+    if (state.tableMissing) {
+      html += '<div class="notice" style="margin-top:16px"><span>저장소 테이블이 아직 없어요. Supabase SQL Editor에서 <b>supabase_setup.sql</b>을 실행해 주세요.</span></div>';
+    } else if (state.listError) {
+      html += '<div class="notice" style="margin-top:16px"><span>' + esc(state.listError) + '</span></div>';
+    }
+
+    html += '<div class="suggests" style="margin:16px 0 12px">' +
+      [['all', '전체 ' + total], ['requested', '요청됨 ' + req], ['completed', '완료 ' + done]]
+        .map(function (f) { return '<button class="suggest' + (state.filter === f[0] ? ' is-on' : '') + '" data-filter="' + f[0] + '">' + f[1] + '</button>'; }).join('') +
+      '<button class="suggest" data-act="reload">새로고침</button></div>';
+
+    if (!state.loaded) {
+      html += '<div class="empty"><div class="empty__icon">⏳</div>불러오는 중…</div>';
+    } else {
+      var items = list.slice();
+      if (state.filter === 'all' && SAMPLE) {
+        items.push({ id: 'sample', title: SAMPLE.title, status: 'completed', sample: true, created_at: SAMPLE.created_at });
+      }
+      html += items.length
+        ? '<div class="plan-list">' + items.map(planItemHtml).join('') + '</div>'
+        : '<div class="empty"><div class="empty__icon">📦</div>이 상태의 기획안은 아직 없어요.</div>';
+    }
     html += '</div>';
     mainEl.innerHTML = html;
   }
@@ -831,6 +995,7 @@
 
     var sub = [badge(item.status)];
     if (item.sample) sub.push('<span class="pill pill--sample">샘플</span>');
+    if (hasPlan && reviewStats(item)) sub.push('<span class="pill pill--line" id="review-pill" hidden></span>');
     if (item.created_at) sub.push('<span>' + fmtDate(item.created_at) + ' 요청</span>');
     if (hasPlan && item.updated_at) sub.push('<span>' + fmtDate(item.updated_at) + ' 완성</span>');
 
@@ -854,6 +1019,10 @@
       html += '<div class="notice" style="margin-top:14px"><span>' + esc(state.detailError) + '</span></div>';
     }
 
+    if (item.sample) {
+      html += '<div class="notice notice--sample" style="margin-top:14px"><span><b>샘플은 읽기 전용</b>이에요 · 화면을 둘러보는 용도라 보내기·수정·저장이 잠겨 있습니다. 내 기획안을 만들면 모든 버튼이 열립니다.</span></div>';
+    }
+
     if (!hasPlan) {
       html += '<div style="margin-top:18px">' + waitingHtml(item) + '</div></div>';
       mainEl.innerHTML = html;
@@ -872,6 +1041,7 @@
     html += '</div></div>';
 
     mainEl.innerHTML = html;
+    syncReviewPill();
   }
 
   /* 대기(요청됨) */
@@ -925,7 +1095,9 @@
       (one ? '<p class="summary-card__one">' + nl2br(one) + '</p>' : '<p class="summary-card__one" style="color:#8D89A3">한 줄 요약이 아직 비어 있어요.</p>') +
       (chips.length ? '<div class="summary-card__chips">' + chips.join('') + '</div>' : '') +
       '<div class="actions">' +
-        '<button class="btn btn--primary" data-act="copy-boss">사장님께 보내기</button>' +
+        (item.sample
+          ? '<button class="btn btn--primary" disabled aria-disabled="true" title="샘플은 읽기 전용입니다">사장님께 보내기 · 샘플 잠금</button>'
+          : '<button class="btn btn--primary" data-act="copy-boss">사장님께 보내기</button>') +
         '<button class="btn btn--line" data-act="copy-script">대본 복사</button>' +
         '<button class="btn btn--line" data-act="copy-caption">캡션 복사</button>' +
         '<button class="btn btn--line" data-act="open-outsourcing">외주서 보기</button>' +
@@ -1351,6 +1523,9 @@
       renderDetail();
       mainEl.scrollIntoView({ block: 'start' });
       window.scrollTo({ top: 0, behavior: 'smooth' });
+      var cur = state.current || {};
+      if (cur.sample) replaceHash('#sample');
+      else if (cur.id) replaceHash('#plan/' + encodeURIComponent(cur.id) + '/' + state.tab);
       return;
     }
 
@@ -1385,8 +1560,9 @@
         if (SAMPLE) openDetail(Object.assign({}, SAMPLE));
         else toast('샘플이 없어요', { warn: true });
         break;
+      case 'open-saved': goPlans(); break;
       case 'reload': loadPlans(); toast('새로고침했어요', { ms: 1600 }); break;
-      case 'back': goHome(); break;
+      case 'back': goPlans(); break;
       case 'wizard-exit':
         readWizardInputs();
         goHome();
@@ -1419,6 +1595,7 @@
         copyText(captionText(state.current || {}), '캡션과 해시태그를 복사했어요');
         break;
       case 'copy-boss':
+        if ((state.current || {}).sample) { toast('샘플은 읽기 전용이에요 · 보내기는 내 기획안에서만 됩니다', { warn: true }); break; }
         openModal({
           title: '사장님께 보내기',
           sub: '카톡·문자로 그대로 붙여 넣을 수 있는 정리본이에요',
@@ -1502,13 +1679,18 @@
   }
 
   /* 검수 체크 상태는 브라우저에만 남깁니다(기획안 데이터는 건드리지 않음) */
-  function checkKey(item, id) { return 'sfs.check.' + ((item && item.id) || 'x') + '.' + id; }
   mainEl.addEventListener('change', function (e) {
     var cb = e.target.closest('input[type="checkbox"][data-check]');
     if (!cb) return;
     try {
       localStorage.setItem(checkKey(state.current, cb.getAttribute('data-check')), cb.checked ? '1' : '0');
     } catch (err) {}
+    var before = reviewStats(state.current || {});
+    syncReviewPill();
+    var after = reviewStats(state.current || {});
+    if (after && before && after.done === after.total && before.done !== before.total) {
+      toast('검수 항목을 모두 확인했어요 · 기획안 완료 상태와 맞췄습니다', { ms: 3600 });
+    }
   });
 
   /* 사이드바 nav */
@@ -1516,25 +1698,21 @@
     b.addEventListener('click', function () {
       var n = b.getAttribute('data-nav');
       if (n === 'home') { goHome(); }
-      else if (n === 'plans') { state.view = 'home'; state.filter = 'all'; setNav('plans'); render(); }
+      else if (n === 'plans') { goPlans(); }
       else if (n === 'sample') { if (SAMPLE) openDetail(Object.assign({}, SAMPLE)); }
       else if (n === 'lp') {
         state.view = 'landing';
         setNav('lp');
         if (window.Landing) window.Landing.open('home');
         else toast('랜딩페이지 모듈을 불러오지 못했어요 · 새로고침해 주세요', { warn: true });
+        setHash('#landing');
       }
-      else if (n === 'reels') {
-        state.view = 'reels';
-        state.currentId = null;
-        setNav('reels');
-        if (window.ReelLibrary) window.ReelLibrary.render();
-        else { toast('레퍼런스 라이브러리를 불러오지 못했어요 · 새로고침해 주세요', { warn: true }); goHome(); }
-      }
+      else if (n === 'reels') { goReels(); }
       else if (n === 'lp-projects' || n === 'lp-samples') {
         state.view = 'landing';
         setNav(n);
         if (window.Landing) window.Landing.open(n === 'lp-samples' ? 'samples' : 'projects');
+        setHash(n === 'lp-samples' ? '#landing-refs' : '#landing-saved');
       }
       setSidebar(false);
     });
@@ -1596,9 +1774,8 @@
         app.setAttribute('aria-hidden', 'false');
         document.documentElement.classList.remove('is-locked', 'is-booting');
         if (whoEl) whoEl.textContent = (session.user && session.user.email) || '로그인됨';
-        loadPlans();
+        loadPlans().then(function () { applyHash(); });
         watchPlans();
-        if (state.view === 'home' && !state.loaded) render();
       } else {
         state.session = null;
         state.loaded = false;
@@ -1617,7 +1794,7 @@
     if (!auth || !auth.required) {
       document.getElementById('app').setAttribute('aria-hidden', 'false');
       document.documentElement.classList.remove('is-locked', 'is-booting');
-      loadPlans();
+      loadPlans().then(function () { applyHash(); });
     }
   }
 

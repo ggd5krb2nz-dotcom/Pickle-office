@@ -144,6 +144,25 @@
   function publicUrl(id) { return publicBase() + '?id=' + encodeURIComponent(id); }
   function sampleUrl(key) { return publicBase() + '?sample=' + encodeURIComponent(key); }
 
+  /* ── 화면 주소(hash) ──────────────────────────────────
+     새로고침·뒤로가기에서 지금 보던 화면을 그대로 복원합니다. */
+  function hashFor() {
+    if (st.view === 'projects') return '#landing-saved';
+    if (st.view === 'samples') return '#landing-refs';
+    if (st.view === 'sample') return '#landing-refs/' + encodeURIComponent(st.sampleKey);
+    if (st.view === 'wizard') return '#landing-new';
+    if (st.view === 'project' && st.current) return '#landing-page/' + encodeURIComponent(st.current.id) + '/' + st.tab;
+    return '#landing';
+  }
+  function syncHash(push) {
+    var h = hashFor();
+    if (location.hash === h) return;
+    try {
+      if (push) history.pushState(null, '', h);
+      else history.replaceState(null, '', h);
+    } catch (e) {}
+  }
+
   /* ── 저장소 ─────────────────────────────────────────────── */
   function db() {
     var a = window.PickleAuth;
@@ -238,7 +257,7 @@
   }
 
   function statusMeta(s) {
-    if (s === 'published') return { cls: 'pill--soft', label: '공개 중' };
+    if (s === 'published') return { cls: 'pill--soft', label: '링크 켜짐' };
     if (s === 'completed') return { cls: 'pill--ok', label: '완성됨' };
     return { cls: 'pill--wait', label: '요청됨' };
   }
@@ -283,6 +302,17 @@
     else if (st.view === 'wizard') renderWizard();
     else if (st.view === 'project') renderProject();
     else renderHome();
+    syncHash(false);
+  }
+
+  /* 실제 페이지를 그대로 축소해 보여 주는 미니 프리뷰 (색 박스 대신) */
+  function liveThumb(page, size) {
+    var doc = R.docHtml(page, { noindex: true, baseUrl: location.href });
+    var src = doc.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+    return '<span class="sflp-live' + (size === 'lg' ? ' sflp-live--lg' : '') + '">' +
+      '<iframe class="sflp-live__frame" title="' + esc(page.name) + ' 실제 페이지 미리보기" aria-hidden="true" tabindex="-1" loading="lazy" scrolling="no" srcdoc="' + src + '"></iframe>' +
+      '<span class="sflp-live__tag">예시</span>' +
+    '</span>';
   }
 
   /* 홈 */
@@ -290,23 +320,24 @@
     setCrumbs(['랜딩페이지']);
     var total = st.projects.length;
     var pub = st.projects.filter(function (p) { return p.status === 'published'; }).length;
+    /* 공개 = 로그인 전용 내부 링크 */
     var req = st.projects.filter(function (p) { return p.status === 'requested'; }).length;
 
     var h = '<div class="wrap">';
     h += '<section class="sflp-hero">' +
       '<p class="hero__eyebrow">LANDING PAGE · STUDIO</p>' +
       '<h1 class="sflp-hero__title">영상이 데려온 손님이<br>머무는 페이지 한 장.</h1>' +
-      '<p class="hero__desc">질문 9개에 답하면 가게 소개 페이지가 끝까지 나옵니다. 만들고, 고치고, 링크 하나로 공개하세요. 손님은 로그인 없이 바로 봅니다.</p>' +
+      '<p class="hero__desc">질문 9개에 답하면 가게 소개 페이지가 끝까지 나옵니다. 만들고, 고치고, 내부 링크로 열어 보세요. 링크·미리보기는 로그인한 계정에서만 열립니다.</p>' +
       '<div class="sflp-stages">' +
         '<span class="sflp-stage is-on"><i>1</i>질문 9개</span>' +
         '<span class="sflp-stage"><i>2</i>구성 만들기</span>' +
         '<span class="sflp-stage"><i>3</i>고치기</span>' +
-        '<span class="sflp-stage"><i>4</i>공개</span>' +
+        '<span class="sflp-stage"><i>4</i>링크</span>' +
       '</div>' +
       '<div class="hero__stats">' +
         '<div class="stat"><b>' + total + '</b><span>내 랜딩페이지</span></div>' +
         '<div class="stat"><b>' + req + '</b><span>피클 작업 중</span></div>' +
-        '<div class="stat"><b>' + pub + '</b><span>공개 중</span></div>' +
+        '<div class="stat"><b>' + pub + '</b><span>링크 켜짐</span></div>' +
       '</div>' +
     '</section>';
 
@@ -344,19 +375,14 @@
     h += '<div class="block-head"><h2>레퍼런스 시안</h2><button class="btn btn--soft btn--sm" data-lp="samples">' + Object.keys(SAMPLES).length + '종 모두 보기</button></div>' +
       '<div class="sflp-mini">' + Object.keys(SAMPLES).slice(0, 6).map(function (k) {
         var s = SAMPLES[k];
-        return '<button class="sflp-mini__item" data-lp="open-sample" data-key="' + esc(k) + '">' +
-          '<span class="sflp-thumb" data-tone="' + esc(s.page.theme) + '">' +
-            '<span class="sflp-thumb__eyebrow">' + esc(s.page.eyebrow) + '</span>' +
-            '<span class="sflp-thumb__name">' + esc(s.page.name) + '</span>' +
-            '<span class="sflp-thumb__line"></span><span class="sflp-thumb__line sflp-thumb__line--short"></span>' +
-            '<span class="sflp-thumb__btn">' + esc(s.page.cta.label) + '</span>' +
-          '</span>' +
+        return '<div class="sflp-mini__item" role="button" tabindex="0" data-lp="open-sample" data-key="' + esc(k) + '">' +
+          liveThumb(s.page) +
           '<span class="sflp-mini__label">' + esc(s.label) + '</span>' +
           '<span class="sflp-mini__tone">' + esc(s.toneLabel) + ' · ' + esc(s.industry) + '</span>' +
-        '</button>';
+        '</div>';
       }).join('') + '</div>';
 
-    h += '<p class="hint" style="margin-top:22px">공개한 페이지는 <b>lp.html?id=…</b> 주소로 열립니다. 릴스·스레드 프로필 링크에 그대로 넣으세요.</p>';
+    h += '<p class="hint" style="margin-top:22px"><b>보안 잠금</b> · 페이지·시안 주소(<b>lp.html?…</b>)는 로그인한 윤영 님 계정에서만 열립니다. 다른 사람이 링크를 받아도 로그인 화면으로 돌아가요.</p>';
     h += '</div>';
     mainEl.innerHTML = h;
   }
@@ -384,7 +410,7 @@
     var filtered = st.projects.filter(function (p) { return st.filter === 'all' || p.status === st.filter; });
     var cnt = function (s) { return st.projects.filter(function (p) { return p.status === s; }).length; };
     var h = '<div class="wrap"><div class="detail__head"><div><h1 class="detail__title">내 프로젝트</h1>' +
-      '<p class="detail__sub"><span>랜딩페이지 ' + st.projects.length + '개</span><span>공개 중 ' + cnt('published') + '개</span></p></div>' +
+      '<p class="detail__sub"><span>랜딩페이지 ' + st.projects.length + '개</span><span>링크 켜짐 ' + cnt('published') + '개</span></p></div>' +
       '<button class="btn btn--primary" data-lp="new">+ 새로 만들기</button></div>';
 
     if (!st.loaded) {
@@ -393,7 +419,7 @@
     }
 
     h += '<div class="suggests" style="margin:16px 0 12px">' +
-      [['all', '전체 ' + st.projects.length], ['requested', '요청됨 ' + cnt('requested')], ['completed', '완성 ' + cnt('completed')], ['published', '공개 ' + cnt('published')]]
+      [['all', '전체 ' + st.projects.length], ['requested', '요청됨 ' + cnt('requested')], ['completed', '완성 ' + cnt('completed')], ['published', '링크 ' + cnt('published')]]
         .map(function (f) { return '<button class="suggest' + (st.filter === f[0] ? ' is-on' : '') + '" data-lp="filter" data-f="' + f[0] + '">' + f[1] + '</button>'; }).join('') +
       '<button class="suggest" data-lp="reload">새로고침</button></div>';
 
@@ -419,15 +445,11 @@
     Object.keys(SAMPLES).forEach(function (k) {
       var s = SAMPLES[k];
       h += '<article class="sflp-sample">' +
-        '<button class="sflp-thumb sflp-thumb--lg" data-tone="' + esc(s.page.theme) + '" data-lp="open-sample" data-key="' + esc(k) + '" aria-label="' + esc(s.label) + ' 미리보기">' +
-          '<span class="sflp-thumb__eyebrow">' + esc(s.page.eyebrow) + '</span>' +
-          '<span class="sflp-thumb__name">' + esc(s.page.name) + '</span>' +
-          '<span class="sflp-thumb__tag">' + esc(s.page.tagline.split('\n')[0]) + '</span>' +
-          '<span class="sflp-thumb__line"></span><span class="sflp-thumb__line sflp-thumb__line--short"></span>' +
-          '<span class="sflp-thumb__btn">' + esc(s.page.cta.label) + '</span>' +
-        '</button>' +
+        '<div class="sflp-live-btn" role="button" tabindex="0" data-lp="open-sample" data-key="' + esc(k) + '" aria-label="' + esc(s.label) + ' 실제 페이지 미리보기">' +
+          liveThumb(s.page, 'lg') +
+        '</div>' +
         '<div class="sflp-sample__body">' +
-          '<p class="sflp-sample__title">' + esc(s.label) + '</p>' +
+          '<p class="sflp-sample__title">' + esc(s.label) + '<span class="badge-example">예시</span></p>' +
           '<p class="sflp-sample__meta">' + esc(s.toneLabel) + ' · ' + esc(s.industry) + '</p>' +
           '<div class="sflp-sample__actions">' +
             '<button class="btn btn--soft btn--sm" data-lp="open-sample" data-key="' + esc(k) + '">미리보기</button>' +
@@ -437,7 +459,7 @@
         '</div>' +
       '</article>';
     });
-    h += '</div><p class="hint" style="margin-top:18px">공개 페이지 주소는 로그인 없이 열립니다 · 예) <code class="mono">lp.html?sample=pilates</code></p></div>';
+    h += '</div><p class="hint" style="margin-top:18px">위 12종은 <b>예시 시안</b>이고, 실제 페이지·시안 주소는 <b>로그인한 계정에서만</b> 열립니다 · 예) <code class="mono">lp.html?sample=pilates</code></p></div>';
     mainEl.innerHTML = h;
   }
 
@@ -448,7 +470,7 @@
     setCrumbs(['랜딩페이지', '레퍼런스 시안', s.label]);
     var h = '<div class="wrap"><div class="detail__head"><div>' +
       '<h1 class="detail__title">' + esc(s.page.name) + '</h1>' +
-      '<p class="detail__sub"><span class="pill pill--sample">레퍼런스 시안</span><span>' + esc(s.toneLabel) + '</span><span>' + esc(s.industry) + '</span><span>샘플 · 저장되지 않음</span></p></div>' +
+      '<p class="detail__sub"><span class="pill pill--sample">예시 시안</span><span>' + esc(s.toneLabel) + '</span><span>' + esc(s.industry) + '</span><span>저장되지 않음</span></p></div>' +
       '<button class="btn btn--line" data-lp="samples">← 시안 목록</button></div>';
     h += previewToolbar({ sample: true, key: st.sampleKey });
     h += previewBody(s.page);
@@ -476,8 +498,8 @@
       h += '<button class="btn btn--line btn--sm" data-lp="download">HTML 다운로드</button>';
       h += '<button class="btn btn--soft btn--sm" data-lp="tab" data-lptab="edit">고치기</button>';
       h += published
-        ? '<button class="btn btn--line btn--sm" data-lp="tab" data-lptab="publish">공개 중 · 링크</button>'
-        : '<button class="btn btn--primary btn--sm" data-lp="publish">공개하기</button>';
+        ? '<button class="btn btn--line btn--sm" data-lp="tab" data-lptab="publish">링크 켜짐 · 주소</button>'
+        : '<button class="btn btn--primary btn--sm" data-lp="publish">내부 링크 켜기</button>';
     }
     h += '</div>';
     return h;
@@ -498,15 +520,15 @@
   var CATS = Object.keys(R.CATEGORY_PRESETS);
 
   var STEPS = [
-    { key: 'name', tag: '기본 정보', q: '가게 이름이 뭐예요?', hint: '간판에 쓰는 이름 그대로 적어 주세요. 페이지 맨 위에 크게 들어갑니다.', type: 'text', ph: '예) 을지 평양냉면', suggests: ['을지 평양냉면', '숨 필라테스', '손끝 네일', '새하얀 세탁'] },
-    { key: 'tagline', tag: '한 줄 소개', q: '어떤 가게인지 한 줄로 알려 주세요', hint: '업종을 고르면 디자인 톤과 기본 문구가 자동으로 잡혀요.', type: 'tagline', ph: '예) 매일 아침 직접 뽑는 평양냉면 · 물냉면 9,000원' },
-    { key: 'menu', tag: '메뉴·가격', q: '대표 메뉴나 상품, 가격을 적어 주세요', hint: '많이 나가는 것부터 4개까지. 가격을 비우면 "문의"로 표시됩니다.', type: 'menu' },
+    { key: 'name', tag: '기본 정보', q: '가게 이름이 뭐예요?', hint: '간판에 쓰는 이름 그대로 적어 주세요. 페이지 맨 위에 크게 들어갑니다.', type: 'text', ph: '예) 을지 평양냉면', required: true, suggests: ['을지 평양냉면', '숨 필라테스', '손끝 네일', '새하얀 세탁'] },
+    { key: 'tagline', tag: '한 줄 소개', q: '어떤 가게인지 한 줄로 알려 주세요', hint: '업종을 고르면 디자인 톤과 기본 문구가 자동으로 잡혀요.', type: 'tagline', required: true, ph: '예) 매일 아침 직접 뽑는 평양냉면 · 물냉면 9,000원' },
+    { key: 'menu', tag: '메뉴·가격', q: '대표 메뉴나 상품, 가격을 적어 주세요', hint: '많이 나가는 것부터 4개까지. 가격을 비우면 "문의"로 표시됩니다.', type: 'menu', required: true },
     { key: 'differentiator', tag: '다른 점', q: '다른 집과 다르게 하는 것 하나만 알려 주세요', hint: '"친절해요"보다 "매일 아침 육수부터"처럼 실제로 지키는 것이 좋아요.', type: 'diff', ph: '예) 매일 새벽 6시에 육수를 내고, 하루 80그릇만 팝니다' },
     { key: 'quote', tag: '손님 한마디', q: '손님이 해 준 말 중 기억나는 한마디가 있나요?', hint: '없으면 이 섹션을 빼고 만듭니다.', type: 'quote', ph: '예) 여기 냉면 먹으려고 회사에서 일부러 와요' },
-    { key: 'cta', tag: '버튼', q: '페이지를 본 손님이 뭘 하면 좋겠어요?', hint: '한 가지만 고르는 게 가장 잘 통해요.', type: 'cta' },
+    { key: 'cta', tag: '버튼', q: '페이지를 본 손님이 뭘 하면 좋겠어요?', hint: '한 가지만 고르는 게 가장 잘 통해요. 링크·전화번호를 꼭 넣어 주세요.', type: 'cta', required: true },
     { key: 'place', tag: '위치·시간', q: '어디서, 언제 하세요?', hint: '주소나 여는 시간이 없으면 손님이 전화를 못 하니, 아는 만큼만 적어 주세요.', type: 'place' },
-    { key: 'design', tag: '사진·디자인', q: '가게 사진과 디자인 톤을 골라 주세요', hint: '사진이 없으면 업종에 맞는 기본 스타일로 만듭니다.', type: 'design' },
-    { key: 'final', tag: '최종 확인', q: '이 내용으로 페이지를 만들까요?', hint: '요청하면 이 브라우저 목록에 저장되고, 미리보기·고치기·공개까지 바로 할 수 있어요.', type: 'final' }
+    { key: 'design', tag: '사진·디자인', q: '가게 사진과 디자인 톤을 골라 주세요', hint: '사진이 없으면 업종에 맞는 예시 사진이 들어가고, 화면에 \u201c예시 사진\u201d이라고 표시됩니다.', type: 'design' },
+    { key: 'final', tag: '최종 확인', q: '이 내용으로 페이지를 만들까요?', hint: '요청하면 이 브라우저 목록에 저장되고, 미리보기·고치기·링크까지 바로 할 수 있어요.', type: 'final', required: true }
   ];
 
   function a(k) { return st.wizard.answers[k]; }
@@ -531,14 +553,17 @@
 
     var h = '<div class="wizard">' +
       stageBar(st.busy ? 1 : 0) +
+      (st.wizard.fromSample ? '<div class="notice notice--sample" style="margin-bottom:12px"><span><b>예시</b> · ' + esc(st.wizard.fromSample) + ' 시안의 톤만 가져왔어요. 가게 이름·소개·메뉴는 직접 적어 주세요.</span></div>' : '') +
       '<div class="wizard__top"><button class="wizard__back" data-lp="w-exit">← 나가기</button>' +
       '<span class="wizard__counter">질문 ' + (idx + 1) + ' / 9 · ' + esc(step.tag) + '</span></div>' +
       '<div class="progress"><div class="progress__bar"><div class="progress__fill" style="width:' + pct + '%"></div></div>' +
       '<div class="progress__dots">' + dots + '</div></div>' +
-      '<div class="qcard"><p class="qcard__no">질문 ' + (idx + 1) + ' / 9 · ' + esc(step.tag) + '</p>' +
+      '<div class="qcard"><p class="qcard__no">질문 ' + (idx + 1) + ' / 9 · ' + esc(step.tag) +
+      ' <span class="' + (step.required ? 'req' : 'opt') + '">' + (step.required ? '필수' : '선택') + '</span></p>' +
       '<h1 class="qcard__q">' + esc(step.q) + '</h1>' +
       (step.hint ? '<p class="qcard__hint">' + esc(step.hint) + '</p>' : '') +
-      '<div class="qcard__body">' + stepBody(step) + '</div></div>';
+      '<div class="qcard__body">' + stepBody(step) + '</div>' +
+      '<p class="qcard__err" id="wiz-err" role="alert"></p></div>';
 
     h += '<div class="wizard__foot">' +
       (idx > 0 ? '<button class="btn btn--line" data-lp="w-prev"' + (st.busy ? ' disabled' : '') + '>이전</button>' : '') +
@@ -722,18 +747,46 @@
     return c && R.CATEGORY_PRESETS[c] ? c : '';
   }
 
+  /* 필수 항목 검증 — 통과하면 null, 막히면 안내 문구를 돌려줍니다 */
+  function stepProblem(step) {
+    var A2 = answers();
+    if (step.key === 'name' && !S(A2.name).trim()) {
+      return { msg: '가게 이름은 꼭 필요해요 · 간판에 쓰는 이름 그대로 적어 주세요.', sel: '[data-lp-field="name"]' };
+    }
+    if (step.key === 'tagline' && !S(A2.tagline).trim() && !topCategory()) {
+      return { msg: '한 줄 소개나 업종 태그 중 하나는 골라 주세요. 톤과 기본 문구가 여기서 정해져요.', sel: '[data-lp-field="tagline"]' };
+    }
+    if (step.key === 'menu') {
+      var named = (Array.isArray(A2.menu) ? A2.menu : []).filter(function (m) { return m && S(m.name).trim(); });
+      if (!named.length && !A2.price_on_request) {
+        return { msg: '메뉴·상품을 하나는 적어 주세요. 없으면 \u201c가격은 상담 후에 알려 드려요\u201d를 켜 주세요.', sel: '[data-lp-menu-name="0"]' };
+      }
+    }
+    if (step.key === 'cta' && !S(A2.cta_value).trim()) {
+      return { msg: '버튼을 눌렀을 때 이동할 링크·카톡·전화번호를 넣어 주세요.', sel: '[data-lp-field="cta_value"]' };
+    }
+    if (step.key === 'final' && !S(st.wizard.title || wizardTitle()).trim()) {
+      return { msg: '페이지 제목을 적어 주세요. 내 프로젝트에 이 이름으로 쌓입니다.', sel: '[data-lp-field="__title"]' };
+    }
+    return null;
+  }
+
+  function showStepProblem(problem) {
+    var box = document.getElementById('wiz-err');
+    if (box) { box.textContent = problem.msg; box.classList.add('is-on'); }
+    var f = problem.sel ? mainEl.querySelector(problem.sel) : null;
+    if (f) {
+      f.classList.add('is-invalid');
+      f.focus();
+      try { f.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+    }
+    toast(problem.msg, { warn: true, ms: 4200 });
+  }
+
   function next() {
     readStep();
-    if (st.wizard.step === 0 && !S(a('name')).trim()) {
-      var f = mainEl.querySelector('[data-lp-field="name"]');
-      if (f) f.focus();
-      toast('가게 이름을 먼저 적어 주세요', { warn: true });
-      return;
-    }
-    if (st.wizard.step === 1 && !topCategory() && !S(a('tagline')).trim()) {
-      toast('한 줄 소개나 업종 태그 중 하나는 골라 주세요', { warn: true });
-      return;
-    }
+    var problem = stepProblem(cur());
+    if (problem) { showStepProblem(problem); return; }
     if (st.wizard.step < STEPS.length - 1) {
       st.wizard.step += 1;
       if (st.wizard.step === 7 && !a('theme')) {
@@ -792,6 +845,8 @@
   async function submit() {
     if (st.busy) return;
     readStep();
+    var problem = stepProblem(cur());
+    if (problem) { showStepProblem(problem); return; }
     var brief = buildBrief();
     if (!brief.name) { toast('가게 이름을 적어 주세요', { warn: true }); return; }
     var page = R.pageDataFromBrief(brief);
@@ -837,22 +892,22 @@
       '<button class="btn btn--line" data-lp="projects">← 목록</button></div>';
 
     if (item.status === 'published' && !item.local) {
-      h += '<div class="sflp-share"><div><p class="sflp-share__label">공개 주소 · 손님은 로그인 없이 봅니다</p>' +
+      h += '<div class="sflp-share"><div><p class="sflp-share__label">내부 링크 · 로그인한 계정만 열립니다</p>' +
         '<p class="sflp-share__url">' + esc(publicUrl(item.id)) + '</p></div>' +
         '<div class="sflp-share__btns">' +
           '<button class="btn btn--line btn--sm" data-lp="copy-link">링크 복사</button>' +
-          '<a class="btn btn--primary btn--sm" href="' + esc(publicUrl(item.id)) + '" target="_blank" rel="noopener">공개 페이지 열기 ↗</a>' +
+          '<a class="btn btn--primary btn--sm" href="' + esc(publicUrl(item.id)) + '" target="_blank" rel="noopener">미리보기로 열기 ↗</a>' +
         '</div></div>';
     }
 
     if (item.status === 'requested') {
-      h += '<div class="notice" style="margin-top:14px"><span>지금 보이는 화면은 <b>앱이 만든 초안</b>이에요. 그대로 공개해도 되고, 피클 채팅방에 아래 문장을 보내면 카피·구성을 다듬어 채워 넣습니다.' +
+      h += '<div class="notice" style="margin-top:14px"><span>지금 보이는 화면은 <b>앱이 만든 초안</b>이에요. 그대로 링크를 켜도 되고, 피클 채팅방에 아래 문장을 보내면 카피·구성을 다듬어 채워 넣습니다.' +
         '<span class="sflp-inline"><code class="mono">방금 넣은 랜딩페이지 다듬어줘!</code>' +
         '<button class="btn btn--line btn--sm" data-lp="copy-ask">복사</button>' +
         '<button class="btn btn--ghost btn--sm" data-lp="reload-one">새로고침</button></span></span></div>';
     }
 
-    var tabs = [['preview', '미리보기'], ['edit', '고치기'], ['publish', '공개']];
+    var tabs = [['preview', '미리보기'], ['edit', '고치기'], ['publish', '링크']];
     h += '<div class="tabs" role="tablist">' + tabs.map(function (t) {
       return '<button class="tab' + (st.tab === t[0] ? ' is-on' : '') + '" data-lp="tab" data-lptab="' + t[0] + '">' + t[1] + '</button>';
     }).join('') + '</div><div class="tab-body">';
@@ -962,24 +1017,24 @@
     var h = '<div class="sflp-pub">';
     h += '<div class="sflp-pub__state">' + statusPill(item.status) +
       '<p class="sflp-pub__desc">' + (published
-        ? '지금 손님이 이 주소로 들어오면 이 페이지가 보입니다.'
+        ? '지금 이 주소는 로그인한 계정에서 이 페이지를 엽니다.'
         : (item.local
-          ? '이 브라우저에만 저장된 초안입니다. 서버에 저장되면 공개 링크를 만들 수 있어요.'
-          : (item.status === 'completed' ? '완성된 페이지입니다. 공개하면 링크를 아무에게나 보낼 수 있어요.' : '요청만 해 둔 상태입니다. 지금 화면 그대로 공개할 수 있어요.'))) + '</p></div>';
+          ? '이 브라우저에만 저장된 초안입니다. 서버에 저장되면 내부 링크를 만들 수 있어요.'
+          : (item.status === 'completed' ? '완성된 페이지입니다. 링크를 켜면 로그인한 계정에서 열 수 있어요.' : '요청만 해 둔 상태입니다. 지금 화면 그대로 링크를 켤 수 있어요.'))) + '</p></div>';
     if (published && !item.local) {
-      h += '<div class="sflp-share sflp-share--flat"><div><p class="sflp-share__label">공개 주소</p><p class="sflp-share__url">' + esc(publicUrl(item.id)) + '</p></div>' +
+      h += '<div class="sflp-share sflp-share--flat"><div><p class="sflp-share__label">내부 링크 · 로그인 전용</p><p class="sflp-share__url">' + esc(publicUrl(item.id)) + '</p></div>' +
         '<div class="sflp-share__btns"><button class="btn btn--line btn--sm" data-lp="copy-link">링크 복사</button>' +
         '<a class="btn btn--primary btn--sm" href="' + esc(publicUrl(item.id)) + '" target="_blank" rel="noopener">열어 보기 ↗</a></div></div>' +
-        '<div class="sflp-pub__actions"><button class="btn btn--line" data-lp="unpublish">공개 취소</button></div>';
+        '<div class="sflp-pub__actions"><button class="btn btn--line" data-lp="unpublish">링크 끄기</button></div>';
     } else if (item.local) {
-      h += '<div class="notice" style="margin-top:14px"><span>이 페이지는 <b>이 브라우저에만</b> 있어서 공개 링크를 만들 수 없어요. Supabase SQL Editor에서 <b>supabase_lp_setup.sql</b>을 실행한 뒤 새로 만들면 서버에 저장되고 공개할 수 있습니다.</span></div>' +
-        '<div class="sflp-pub__actions"><button class="btn btn--primary" data-lp="publish">서버 저장 후 공개하기</button></div>';
+      h += '<div class="notice" style="margin-top:14px"><span>이 페이지는 <b>이 브라우저에만</b> 있어서 내부 링크를 만들 수 없어요. Supabase SQL Editor에서 <b>supabase_lp_setup.sql</b>을 실행한 뒤 새로 만들면 서버에 저장되고 링크를 켤 수 있습니다.</span></div>' +
+        '<div class="sflp-pub__actions"><button class="btn btn--primary" data-lp="publish">서버 저장 후 링크 켜기</button></div>';
     } else {
-      h += '<div class="sflp-pub__actions"><button class="btn btn--primary btn--lg" data-lp="publish">공개하기</button></div>' +
+      h += '<div class="sflp-pub__actions"><button class="btn btn--primary btn--lg" data-lp="publish">내부 링크 켜기</button></div>' +
         '<ul class="sflp-pub__notes">' +
-          '<li>공개하면 <b>lp.html?id=…</b> 주소가 생기고, 로그인하지 않은 손님도 볼 수 있어요.</li>' +
-          '<li>공개하기 전에는 링크를 알아도 열리지 않아요. 준비가 끝나면 공개해 주세요.</li>' +
-          '<li>고치기에서 내용을 바꾸고 다시 공개하면 바로 반영됩니다.</li>' +
+          '<li>링크를 켜면 <b>lp.html?id=…</b> 주소가 생깁니다. <b>로그인한 윤영 님 계정에서만</b> 열려요.</li>' +
+          '<li>링크를 받은 다른 사람은 로그인 화면으로 돌아갑니다. 외부 공개는 잠겨 있어요.</li>' +
+          '<li>링크를 끄면 주소를 알아도 열리지 않습니다. 고치고 다시 켜면 바로 반영됩니다.</li>' +
         '</ul>';
     }
     h += '<div class="sflp-pub__row"><button class="btn btn--line btn--sm" data-lp="download">HTML 다운로드</button>' +
@@ -1007,14 +1062,14 @@
       st.projects = st.projects.map(function (p) { return p.id === item.id ? up.data : p; });
       st.tab = 'publish';
       render();
-      toast('서버에 저장하고 공개했어요 · 공유 주소를 복사해 프로필에 넣으세요', { ms: 5600 });
+      toast('서버에 저장하고 링크를 켰어요 · 로그인한 계정에서만 열립니다', { ms: 5200 });
       return;
     }
     var btn = mainEl.querySelector('[data-lp="publish"]');
-    if (btn) { btn.disabled = true; btn.textContent = '공개하는 중…'; }
+    if (btn) { btn.disabled = true; btn.textContent = '링크 켜는 중…'; }
     var res = await updateProject(item.id, { status: 'published', page_data: page });
     if (!res.ok) {
-      if (btn) { btn.disabled = false; btn.textContent = '공개하기'; }
+      if (btn) { btn.disabled = false; btn.textContent = '내부 링크 켜기'; }
       toast(res.error || '공개하지 못했어요', { warn: true, ms: 5200 });
       return;
     }
@@ -1022,7 +1077,7 @@
     st.projects = st.projects.map(function (p) { return p.id === st.current.id ? st.current : p; });
     st.tab = 'publish';
     render();
-    toast('공개했어요 · 공유 주소를 복사해 프로필에 넣으세요', { ms: 5200 });
+    toast('내부 링크를 켰어요 · 로그인한 계정에서만 열립니다', { ms: 5200 });
   }
 
   async function unpublish() {
@@ -1034,7 +1089,7 @@
     st.projects = st.projects.map(function (p) { return p.id === st.current.id ? st.current : p; });
     st.tab = 'publish';
     render();
-    toast('공개를 취소했어요 · 주소로는 더 이상 열리지 않습니다');
+    toast('링크를 껐어요 · 주소로는 더 이상 열리지 않습니다');
   }
 
   function download() {
@@ -1062,6 +1117,7 @@
     var t = e.target.closest('[data-lp]');
     if (!t) return;
     var act = t.getAttribute('data-lp');
+    var hashBefore = hashFor();
 
     switch (act) {
       case 'home': st.view = 'home'; render(); window.scrollTo({ top: 0 }); break;
@@ -1128,14 +1184,31 @@
       case 'publish': publish(); break;
       case 'unpublish': unpublish(); break;
       case 'download': download(); break;
-      case 'copy-link': copyText(publicUrl((st.current || {}).id || ''), '공개 주소를 복사했어요'); break;
+      case 'copy-link': copyText(publicUrl((st.current || {}).id || ''), '내부 링크를 복사했어요 · 로그인한 계정에서만 열립니다'); break;
       case 'copy-ask': copyText('방금 넣은 랜딩페이지 다듬어줘!', '피클 채팅방에 붙여넣어 주세요'); break;
     }
+    if (hashFor() !== hashBefore) syncHash(true);
   });
 
-  function openWizard(prefill) {
+  mainEl.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    var t = e.target.closest('[role="button"][data-lp]');
+    if (!t) return;
+    e.preventDefault();
+    t.click();
+  });
+
+  mainEl.addEventListener('input', function (e) {
+    var el = e.target.closest('[data-lp-field],[data-lp-menu-name],[data-lp-menu-price]');
+    if (!el) return;
+    el.classList.remove('is-invalid');
+    var box = document.getElementById('wiz-err');
+    if (box) { box.textContent = ''; box.classList.remove('is-on'); }
+  });
+
+  function openWizard(prefill, fromSample) {
     st.view = 'wizard';
-    st.wizard = { step: 0, answers: Object.assign({}, prefill || {}) };
+    st.wizard = { step: 0, answers: Object.assign({}, prefill || {}), fromSample: S(fromSample).trim() };
     st.wizard.title = '';
     st.busy = false;
     render();
@@ -1144,7 +1217,7 @@
   function startFromSample(key) {
     var s = SAMPLES[key];
     if (!s) { openWizard(); return; }
-    openWizard({ category: s.industry, theme: s.page.theme });
+    openWizard({ category: s.industry, theme: s.page.theme }, s.label);
     toast(s.label + '의 톤(' + s.toneLabel + ')을 골라 두었어요', { ms: 3600 });
   }
   function openProject(id) {
@@ -1153,6 +1226,20 @@
     st.current = item;
     st.view = 'project';
     st.tab = 'preview';
+    st.editTheme = null;
+    st.editDraft = null;
+    render();
+    window.scrollTo({ top: 0 });
+    refreshCurrent();
+  }
+
+  async function openProjectById(id, tab) {
+    var item = st.projects.filter(function (p) { return p.id === id; })[0];
+    if (!item) { await loadProjects(); item = st.projects.filter(function (p) { return p.id === id; })[0]; }
+    if (!item) { st.view = 'projects'; render(); toast('그 페이지를 찾지 못했어요', { warn: true }); return; }
+    st.current = item;
+    st.view = 'project';
+    st.tab = tab || 'preview';
     st.editTheme = null;
     st.editDraft = null;
     render();
@@ -1190,7 +1277,39 @@
       else render();
       window.scrollTo({ top: 0 });
     },
+    hashFor: hashFor,
+    /* #landing … 주소로 들어왔을 때 그 화면을 그대로 복원합니다. */
+    openFromHash: function (hash) {
+      var raw = S(hash || location.hash).replace(/^#/, '');
+      var p = raw.split('/');
+      if (p[0] !== 'landing') return false;
+      st.active = true;
+      if (p[1] === 'refs') {
+        if (p[2]) { st.sampleKey = decodeURIComponent(p[2]); st.view = 'sample'; st.device = 'pc'; }
+        else st.view = 'samples';
+      } else if (p[1] === 'saved') {
+        st.view = 'projects';
+      } else if (p[1] === 'new') {
+        if (st.view !== 'wizard') {
+          st.wizard = { step: 0, answers: {}, title: '', fromSample: '' };
+          st.busy = false;
+        }
+        st.view = 'wizard';
+        var n = parseInt(p[2], 10);
+        if (!isNaN(n)) st.wizard.step = Math.max(0, Math.min(STEPS.length - 1, n));
+      } else if (p[1] === 'page' && p[2]) {
+        openProjectById(decodeURIComponent(p[2]), p[3]);
+        return true;
+      } else {
+        st.view = 'home';
+      }
+      if (st.view === 'projects' && !st.loaded) loadProjects();
+      else render();
+      window.scrollTo({ top: 0 });
+      return true;
+    },
     isActive: function () { return st.active; },
+    close: function () { st.active = false; },
     reload: loadProjects
   };
 
