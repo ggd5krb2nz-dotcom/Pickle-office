@@ -4,10 +4,13 @@
 14단계 질문으로 요청을 남기면, 피클이 **기획안 · 대본 · 장면별 촬영·편집표 · 외주서 · 검수**까지 채워 넣고,
 그 결과를 이 앱에서 3개 탭(기획안 / 촬영·편집 / 검수·레퍼런스)으로 읽고 복사할 수 있습니다.
 
-- **주소**: https://ggd5krb2nz-dotcom.github.io/shortform-studio/
+- **주소**: https://ggd5krb2nz-dotcom.github.io/Pickle-office/shortform-studio/
 - **정적 사이트**: 빌드 없음. `index.html` 하나로 동작하고 GitHub Pages로 배포됩니다.
 - **로그인 잠금**: Supabase Auth 이메일 + 비밀번호(`signInWithPassword`). 회원가입 화면은 없습니다.
 - **세션 공유**: 합동 비서실(`pickle-office`)과 같은 오리진·같은 세션 키를 써서, 한쪽에 로그인하면 다른 쪽도 열립니다.
+- **저장소 위치**: GitHub Pages가 이미 켜져 있는 `Pickle-office` 저장소의 `shortform-studio/` 폴더로 배포되었습니다
+  (연결된 GitHub 앱에 저장소 생성 권한이 없어 새 저장소를 만들 수 없었습니다). 따로 `shortform-studio` 저장소로 옮기고 싶다면
+  새 Public 저장소를 만든 뒤 https://github.com/apps/pickle/installations/new 에서 그 저장소를 추가하고 이 폴더를 그대로 옮기면 됩니다.
 
 ## 1. 처음 한 번만 — Supabase 설정
 

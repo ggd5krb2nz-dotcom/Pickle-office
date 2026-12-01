@@ -1072,7 +1072,7 @@
     var prep = O(p.prep);
     var pr = [];
     if (A(prep.items).length) {
-      pr.push(['준비물 체크리스트', '<div class="checklist" data-persist="prep">' + A(prep.items).map(function (x, i) {
+      pr.push(['준비물 체크리스트', '<div class="checklist checklist--prep">' + A(prep.items).map(function (x, i) {
         return '<label class="check"><input type="checkbox" data-check="prep-' + i + '"><span class="check__text">' + esc(S(O(x).text || x)) + '</span></label>';
       }).join('') + '</div>']);
     }
@@ -1343,6 +1343,15 @@
         copyText(captionText(state.current || {}), '캡션과 해시태그를 복사했어요');
         break;
       case 'copy-boss':
+        openModal({
+          title: '사장님께 보내기',
+          sub: '카톡·문자로 그대로 붙여 넣을 수 있는 정리본이에요',
+          body: '<pre class="sheet" id="sheet-boss">' + esc(bossText(state.current || {})) + '</pre>',
+          foot: '<button class="btn btn--line" data-close="1">닫기</button>' +
+            '<button class="btn btn--primary" data-modal-copy="sheet-boss" data-copy-msg="사장님께 보낼 정리본을 복사했어요">전체 복사</button>'
+        });
+        break;
+      case 'copy-boss-now':
         copyText(bossText(state.current || {}), '사장님께 보낼 정리본을 복사했어요');
         break;
       case 'copy-brief': {

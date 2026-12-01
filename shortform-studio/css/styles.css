@@ -445,6 +445,7 @@ html.is-booting body > .gate{ }
 .hook__meta{ display:grid; gap:4px; font-size:12.6px; color:var(--muted); }
 .hook__meta b{ color:var(--ink-2); font-weight:700; }
 
+.section:first-child{ margin-top:0; }
 .table-wrap{ border:1px solid var(--line); border-radius:14px; overflow:hidden; background:#fff; }
 .table-scroll{ overflow-x:auto; }
 table.data{ width:100%; border-collapse:collapse; font-size:13.2px; min-width:560px; }
@@ -474,7 +475,9 @@ table.data td b{ color:var(--ink); }
 .check input:checked{ background:var(--violet); border-color:var(--violet); }
 .check input:checked::after{ content:""; width:9px; height:5px; border-left:2px solid #fff; border-bottom:2px solid #fff; transform:rotate(-45deg) translate(1px,-1px); }
 .check__text{ font-size:13.3px; line-height:1.6; color:var(--ink-2); }
-.check input:checked + .check__text{ color:var(--muted); text-decoration:line-through; text-decoration-color:#C9C3DC; }
+.check input:checked + .check__text{ color:var(--muted); }
+.check:has(input:checked){ border-color:#DCD5F8; background:#FBFAFF; }
+.checklist--prep .check input:checked + .check__text{ text-decoration:line-through; text-decoration-color:#C9C3DC; }
 
 .review-block{ border:1px solid var(--line); border-radius:14px; background:#fff; overflow:hidden; }
 .review-block__head{ display:flex; align-items:center; gap:8px; padding:12px 16px; background:#FAF9FF; border-bottom:1px solid var(--line-2); }
