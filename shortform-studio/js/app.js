@@ -820,8 +820,7 @@
     setCrumbs([item.sample ? '샘플' : '내 기획안', title.length > 22 ? title.slice(0, 22) + '…' : title]);
 
     var hasPlan = !!(item.plan && typeof item.plan === 'object' && Object.keys(item.plan).length);
-    if (!hasPlan) state.tab = (state.tab === 'plan' || state.tab === 'shoot' || state.tab === 'review') ? 'brief' : state.tab;
-    if (hasPlan && state.tab === 'brief') state.tab = 'plan';
+    if (!hasPlan && state.tab !== 'brief') state.tab = 'brief';
 
     var sub = [badge(item.status)];
     if (item.sample) sub.push('<span class="pill pill--sample">샘플</span>');
@@ -1258,7 +1257,7 @@
     if (!rows.length) return '<div class="empty"><div class="empty__icon">📄</div>요청 내용이 없어요.</div>';
     return '<section class="section" style="margin-top:0"><div class="section__head"><h3>요청할 때 적은 내용</h3>' +
       '<button class="btn btn--line btn--sm" data-act="copy-brief">전체 복사</button>' +
-      '<button class="btn btn--line btn--sm" data-act="paste-plan" style="margin-left:6px">기획안 JSON 수정</button></div>' +
+      (item.sample ? '' : '<button class="btn btn--line btn--sm" data-act="paste-plan" style="margin-left:6px">기획안 JSON 수정</button>') + '</div>' +
       '<div class="kv">' + rows.join('') + '</div></section>';
   }
 
