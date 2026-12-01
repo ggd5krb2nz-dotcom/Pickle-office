@@ -147,6 +147,8 @@
 
   modalRoot.addEventListener('click', function (e) {
     if (e.target.closest('[data-close]')) closeModal();
+    var sp = e.target.closest('[data-save-plan]');
+    if (sp) savePlanJson(sp);
     var cp = e.target.closest('[data-modal-copy]');
     if (cp) {
       var raw = cp.getAttribute('data-modal-copy');
@@ -154,6 +156,53 @@
       copyText(node ? node.textContent : raw, cp.getAttribute('data-copy-msg') || '복사했어요');
     }
   });
+
+  /* 피클이 보내준 plan JSON을 이 앱에서 바로 넣기 (로그인 사용자만 · RLS 적용) */
+  async function savePlanJson(btn) {
+    var ta = document.getElementById('plan-json');
+    var raw = ((ta && ta.value) || '').trim()
+      .replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
+    if (!raw) { toast('붙여넣은 내용이 없어요', { warn: true }); return; }
+
+    var obj;
+    try { obj = JSON.parse(raw); }
+    catch (err) { toast('JSON 형식이 아니에요 · ' + err.message, { warn: true, ms: 5200 }); return; }
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
+      toast('plan 은 { } 모양 객체여야 해요', { warn: true });
+      return;
+    }
+
+    var cl = db();
+    var id = state.currentId || (state.current && state.current.id);
+    if (!cl || !id) { toast('로그인이 필요해요', { warn: true }); return; }
+
+    var label = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = '저장하는 중…';
+
+    var res = await cl.from(TABLE)
+      .update({ plan: obj, status: 'completed' })
+      .eq('id', id)
+      .select('id,title,status,brief,plan,created_at,updated_at')
+      .single();
+
+    if (res.error) {
+      btn.disabled = false;
+      btn.textContent = label;
+      var d = describeDbError(res.error);
+      toast(d.text, { warn: true, ms: 5200 });
+      return;
+    }
+
+    closeModal();
+    state.current = res.data;
+    state.view = 'detail';
+    state.tab = 'plan';
+    render();
+    window.scrollTo({ top: 0 });
+    toast('기획안을 저장했어요 · 완료됨으로 바뀌었습니다', { ms: 3800 });
+    loadPlans();
+  }
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && !modalRoot.hidden) closeModal();
   });
@@ -837,6 +886,8 @@
             '<button class="btn btn--line btn--sm" data-copy="방금 넣은 기획안 짜줘!">복사</button>' +
             '<button class="btn btn--line btn--sm" data-act="refresh-plan">새로고침</button>' +
           '</div>' +
+          '<p class="waiting__desc" style="margin-top:12px">피클이 보내준 <b>plan JSON</b>을 그대로 붙여넣으면 기획안 탭이 바로 열립니다.</p>' +
+          '<div style="margin-top:8px"><button class="btn btn--soft btn--sm" data-act="paste-plan">기획안 JSON 붙여넣기</button></div>' +
         '</div>' +
       '</div>' +
       (rows ? '<div><p class="section-title" style="margin-bottom:10px">보낸 요청 내용</p><div class="review">' + rows + '</div></div>' : '') +
@@ -1206,7 +1257,8 @@
     });
     if (!rows.length) return '<div class="empty"><div class="empty__icon">📄</div>요청 내용이 없어요.</div>';
     return '<section class="section" style="margin-top:0"><div class="section__head"><h3>요청할 때 적은 내용</h3>' +
-      '<button class="btn btn--line btn--sm" data-act="copy-brief">전체 복사</button></div>' +
+      '<button class="btn btn--line btn--sm" data-act="copy-brief">전체 복사</button>' +
+      '<button class="btn btn--line btn--sm" data-act="paste-plan" style="margin-left:6px">기획안 JSON 수정</button></div>' +
       '<div class="kv">' + rows.join('') + '</div></section>';
   }
 
@@ -1340,6 +1392,20 @@
       case 'refresh-plan':
         if (state.currentId && state.currentId !== 'sample') openPlanById(state.currentId);
         break;
+      case 'paste-plan': {
+        var cur = state.current || {};
+        if (!cur.id || cur.sample) { toast('샘플에는 붙여넣을 수 없어요', { warn: true }); break; }
+        var current = cur.plan ? JSON.stringify(cur.plan, null, 2) : '';
+        openModal({
+          title: '기획안 JSON 붙여넣기',
+          sub: '피클이 보낸 plan JSON을 그대로 넣으면 완료됨으로 바뀌고 기획안 탭이 열려요',
+          body: '<textarea class="textarea" id="plan-json" spellcheck="false" style="min-height:300px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px">' + esc(current) + '</textarea>' +
+            '<p class="hint" style="margin-top:8px">키 이름은 저장소의 README(plan JSON 구조)와 같으면 됩니다. 모르는 키도 \u201c추가 메모\u201d로 보여 줘요.</p>',
+          foot: '<button class="btn btn--line" data-close="1">취소</button>' +
+            '<button class="btn btn--primary" data-save-plan="1">저장하고 완료로 바꾸기</button>'
+        });
+        break;
+      }
       case 'copy-script':
         copyText(scriptText(state.current || {}), '대본을 복사했어요');
         break;
