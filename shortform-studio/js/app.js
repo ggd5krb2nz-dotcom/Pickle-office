@@ -552,7 +552,7 @@
     },
     {
       key: 'reference', q: '따라 하고 싶은 레퍼런스가 있나요?',
-      hint: '릴스 링크나 @계정명을 적어 주세요. 없으면 건너뛰어도 됩니다.',
+      hint: '아래 추천에서 고르면 입력칸이 바로 채워집니다(고른 뒤 수정 가능). 릴스 링크나 @계정명을 직접 적어도 됩니다.',
       type: 'text', placeholder: '예) @matdori.world 또는 릴스 링크'
     },
     {
@@ -814,6 +814,7 @@
         (step.hint ? '<p class="qcard__hint">' + esc(step.hint) + '</p>' : '') +
         '<div class="qcard__body">' + stepBodyHtml(step) + '</div>' +
       '</div>' +
+      recoBlockHtml(idx) +
       '<div class="wizard__foot">' +
         (idx > 0 ? '<button class="btn btn--line" data-act="wizard-prev">이전</button>' : '') +
         '<span class="spacer"></span>' +
@@ -826,6 +827,20 @@
     '</div>';
 
     mainEl.innerHTML = html;
+  }
+
+  /* ── 따라 하기 쉬운 레퍼런스 추천 (업종·손님·영상 종류·말투) ──
+     위자드 4·6·12·13단계에서, 그때까지 고른 답변으로 후보 3개를 추천합니다. */
+  var RECO_STEPS = { 3: '영상 종류를 고르면 어울리는 구조부터 보여 드려요', 5: '손님 유형까지 반영해서 다시 골랐어요', 11: '말투까지 반영한 후보예요', 12: '지금 조건에 가장 가까운 레퍼런스예요 · 고르면 입력칸이 바로 채워집니다' };
+
+  function recoBlockHtml(idx) {
+    var RECO = window.RefReco;
+    if (!RECO || RECO_STEPS[idx] == null) return '';
+    var a = state.wizard.answers;
+    var base = RECO.prefsFromBrief({ brand: a.brand, topic: a.topic, format: a.format, hook: a.hook, tone: a.tone });
+    if (!base.tone && S(a.tone) === '신뢰감 있는 전문가 톤') base.tone = '지적형';
+    return '<div class="reco-block"><p class="reco-block__why">' + esc(RECO_STEPS[idx]) + '</p>' +
+      RECO.panelHtml('wizard', base, { count: 3 }) + '</div>';
   }
 
   function iconSpark() {
@@ -1725,6 +1740,15 @@
   /* 랜딩페이지 화면이 사이드바 강조를 바꿀 때 씁니다 */
   window.StudioSetNav = setNav;
 
+  /* 추천 카드의 [다른 후보 다시 추천] → 위자드만 다시 그립니다 */
+  if (window.RefReco) {
+    window.RefReco.setRerender('wizard', function () {
+      if (state.view !== 'wizard') return;
+      readWizardInputs();
+      renderWizard();
+    });
+  }
+
   /* 다른 모듈(터진 릴스 레퍼런스)이 쓰는 화면 도구 */
   window.StudioUI = {
     setNav: setNav,
@@ -1734,6 +1758,61 @@
     closeModal: closeModal,
     setTopCount: function (t) { if (topCountEl) topCountEl.textContent = t; }
   };
+
+  /* 추천 카드의 [이 후보로 채우기] → 지금 보던 위자드 단계에 그대로 반영 (수정 가능) */
+  document.addEventListener('reco:apply', function (e) {
+    if (!e.detail || !e.detail.ref) return;
+    if (e.detail.ctx && e.detail.ctx !== 'wizard') return;
+    if (state.view !== 'wizard') return;
+    applyRefToWizard(e.detail.ref);
+  });
+  document.addEventListener('reco:open', function (e) {
+    if (state.view !== 'wizard') return;
+    if (!e.detail || !e.detail.ref) return;
+    openRefPreview(e.detail.ref);
+  });
+
+  function applyRefToWizard(ref) {
+    closeModal();
+    readWizardInputs();
+    var plan = ref.plan || {};
+    var a = state.wizard.answers;
+    a.topic = plan.topic || ref.title || a.topic;
+    a.format = plan.format || ref.fmt || a.format || '알려 주기';
+    a.length = plan.length || a.length || '30초';
+    a.hook = plan.hook || ref.tone || a.hook || 'AI 추천';
+    a.reference = ref.title + ' · ' + (ref.subType || '') + ' · ' + (ref.cat || '');
+    a.extra = '레퍼런스 「' + ref.title + '」(' + (ref.subType || ref.cat || '구조') + ')의 4단계 구조(01 후킹 → 02 문제/공감 → 03 해결/증거 → 04 CTA)를 그대로 따릅니다. 레퍼런스 대사는 그대로 쓰지 말고 우리 가게 상황으로 다시 써 주세요.';
+    if (!S(state.wizard.title).trim()) state.wizard.title = a.topic;
+    renderWizard();
+    toast('레퍼런스 「' + ref.title + '」 구조를 입력칸에 채웠어요 · 그대로 고쳐 쓸 수 있습니다', { ms: 3600 });
+  }
+
+  /* 추천 카드의 [구조 보기] — 위자드를 떠나지 않고 4단계 구조만 봅니다 */
+  function openRefPreview(ref) {
+    var steps = A(ref.steps).map(function (s) {
+      s = O(s);
+      return '<li class="rref-step"><span class="rref-step__k">' + esc(S(s.k)) + '</span>' +
+        '<div class="rref-step__b"><p class="rref-step__name">' + esc(S(s.name)) + '</p>' +
+        '<p class="rref-step__line">' + esc(S(s.line)) + '</p>' +
+        '<p class="rref-step__why">' + esc(S(s.why)) + '</p></div></li>';
+    }).join('');
+    var m = (window.RefReco ? window.RefReco.meta(ref.id) : {}) || {};
+    openModal({
+      title: ref.title,
+      sub: (ref.subType || '') + ' · ' + (ref.cat || '') + ' · ' + (ref.len || ''),
+      body: '<div class="rref-detail"><div class="rref-detail__hero" data-cat="' + esc(ref.cat) + '">' +
+        '<p class="rref-detail__hook">' + nl2br(ref.hook) + '</p>' +
+        '<p class="rref-detail__meta">' + esc(ref.scenes) + '장면 · ' + esc(ref.len) + ' · ' + esc(ref.fmt) + ' · ' + esc(ref.tone) + ' 훅</p></div>' +
+        '<div class="reco-detail__row"><span class="reco-ease ' + (m.ease === '쉬움' ? 'is-easy' : m.ease === '도전' ? 'is-hard' : 'is-mid') + '">' + esc(m.ease || '보통') + '</span>' +
+        '<span class="reco-shoot"><b>촬영 조건</b> ' + esc(m.shoot || '휴대폰 세로 촬영') + '</span></div>' +
+        '<h3 class="rref-h3">4단계 구조</h3><ol class="rref-steps">' + steps + '</ol>' +
+        (S(ref.tip) ? '<div class="rref-tipbox"><p class="rref-tipbox__t">내 업종에 적용한다면</p><p class="rref-tipbox__d">' + esc(ref.tip) + '</p></div>' : '') +
+        '</div>',
+      foot: '<button class="btn btn--primary" data-reco-apply="' + esc(ref.id) + '" data-reco-ctx="wizard">이 후보로 채우기</button>' +
+        '<button class="btn btn--line" data-close="1">닫기</button>'
+    });
+  }
 
   /* 레퍼런스 상세의 [이 구조로 기획안 만들기] → 14단계 위자드에 자동 채움 */
   window.StudioStartFromRef = function (ref) {

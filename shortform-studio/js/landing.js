@@ -39,6 +39,7 @@
     tab: 'preview',
     device: 'pc',
     sampleKey: 'pilates',
+    sampleCat: 'all',
     editDraft: null
   };
 
@@ -275,6 +276,129 @@
     return R.pageDataFromBrief(O(item && item.brief));
   }
 
+  /* ── 실제 사진 올리기 (파일 → 줄이기/압축 → 저장) ──────────────
+     대표님 사진이 항상 먼저입니다. 스톡·예시 사진으로 실제 사례를
+     대체하지 않도록, 올리지 않은 칸은 '예시' 배지로 표시합니다. */
+  var PHOTO_MAX_W = 1200;
+  var PHOTO_MAX_H = 1600;
+
+  function readImageFile(file) {
+    return new Promise(function (resolve, reject) {
+      if (!file || !/^image\//.test(file.type)) { reject(new Error('사진 파일(jpg·png)만 올릴 수 있어요')); return; }
+      if (file.size > 20 * 1024 * 1024) { reject(new Error('사진이 너무 커요 · 20MB 이하로 올려 주세요')); return; }
+      var fr = new FileReader();
+      fr.onerror = function () { reject(new Error('사진을 읽지 못했어요')); };
+      fr.onload = function () {
+        var img = new Image();
+        img.onerror = function () { reject(new Error('사진을 열지 못했어요 · 다른 사진으로 시도해 주세요')); };
+        img.onload = function () {
+          var w = img.naturalWidth || img.width;
+          var h = img.naturalHeight || img.height;
+          var scale = Math.min(1, PHOTO_MAX_W / w, PHOTO_MAX_H / h);
+          var ow = Math.max(1, Math.round(w * scale));
+          var oh = Math.max(1, Math.round(h * scale));
+          try {
+            var cv = document.createElement('canvas');
+            cv.width = ow; cv.height = oh;
+            var cx = cv.getContext('2d');
+            cx.fillStyle = '#FFFFFF';
+            cx.fillRect(0, 0, ow, oh);
+            cx.drawImage(img, 0, 0, ow, oh);
+            resolve({ src: cv.toDataURL('image/jpeg', 0.82), w: ow, h: oh, name: file.name });
+          } catch (err) {
+            resolve({ src: String(fr.result), w: w, h: h, name: file.name });
+          }
+        };
+        img.src = String(fr.result);
+      };
+      fr.readAsDataURL(file);
+    });
+  }
+
+  function themeNow(explicit) {
+    return R.themeOf(explicit || a('theme') || (R.CATEGORY_PRESETS[a('category')] || {}).theme || 'cream');
+  }
+  function photoExampleSrc(theme) {
+    try { return R.examplePhotoUrl(R.themeOf(theme), { baseUrl: location.href }); } catch (e) { return 'assets/lp/pilates.jpg'; }
+  }
+  function photoSlotHtml(kind, label, val, opts) {
+    opts = opts || {};
+    var theme = themeNow(opts.theme);
+    var has = !!S(val).trim();
+    var id = 'upl-' + String(kind).replace(/[^a-z0-9]+/gi, '-');
+    return '<div class="ph-slot' + (has ? ' is-filled' : '') + '">' +
+      '<div class="ph-slot__thumb">' +
+        (has
+          ? '<img src="' + esc(val) + '" alt="' + esc(label) + '" />'
+          : '<img src="' + esc(photoExampleSrc(theme)) + '" alt="' + esc(label) + ' 예시 사진" />' +
+            '<span class="ph-badge">예시</span>') +
+      '</div>' +
+      '<div class="ph-slot__body">' +
+        '<p class="ph-slot__label">' + esc(label) + '</p>' +
+        '<p class="ph-slot__state' + (has ? ' is-ok' : '') + '">' + (has ? '실제 사진 · 올림' : '예시 사진 · 대표님 사진으로 교체') + '</p>' +
+        (opts.hint ? '<p class="ph-slot__hint">' + esc(opts.hint) + '</p>' : '') +
+        '<div class="ph-slot__acts">' +
+          '<label class="btn btn--line btn--sm" for="' + esc(id) + '">' + (has ? '사진 바꾸기' : '사진 올리기') + '</label>' +
+          '<input id="' + esc(id) + '" class="ph-input" type="file" accept="image/*" data-lp-upload="' + esc(kind) + '" data-upload-scope="' + esc(opts.scope || 'wizard') + '" />' +
+          (has ? '<button type="button" class="btn btn--ghost btn--sm" data-lp-photo-clear="' + esc(kind) + '" data-upload-scope="' + esc(opts.scope || 'wizard') + '">빼기</button>' : '') +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function processList() {
+    var list = Array.isArray(st.wizard.answers.process_steps) ? st.wizard.answers.process_steps : [];
+    var out = [];
+    for (var i = 0; i < 4; i++) {
+      var it = O(list[i]);
+      out.push({ t: S(it.t), d: S(it.d), image: S(it.image) });
+    }
+    return out;
+  }
+  function carCase() {
+    var list = Array.isArray(st.wizard.answers.car_cases) ? st.wizard.answers.car_cases : [];
+    var c = O(list[0]);
+    var sh = O(c.shots);
+    return {
+      title: S(c.title), price: S(c.price), note: S(c.note),
+      shots: { front: S(sh.front), side: S(sh.side), dash: S(sh.dash), engine: S(sh.engine) }
+    };
+  }
+  function isCarCat() { return /자동차/.test(S(a('category'))); }
+
+  /* 실제/예시 사진 감사 — 최종본 전 교체 체크 */
+  function arr(v) { return Array.isArray(v) ? v : []; }
+  function photoAudit(page) {
+    var p = O(page);
+    var rows = [];
+    rows.push({ label: '대표 사진', ok: !!S(p.hero_image).trim() });
+    rows.push({ label: 'CTA 옆 신뢰 사진', ok: !!S(p.trust_image).trim() });
+    arr(p.process_steps).forEach(function (st, i) {
+      st = O(st);
+      if (S(st.t).trim() || S(st.d).trim() || S(st.image).trim()) rows.push({ label: '절차 ' + (i + 1) + '단계 사진', ok: !!S(st.image).trim() });
+    });
+    arr(p.car_cases).forEach(function (c) {
+      var sh = O(O(c).shots);
+      R.CAR_SLOTS.forEach(function (slot) { rows.push({ label: '사례 4컷 · ' + slot.label, ok: !!S(sh[slot.k]).trim() }); });
+    });
+    return rows;
+  }
+  function photoAuditHtml(page) {
+    var rows = photoAudit(page);
+    var miss = rows.filter(function (r) { return !r.ok; });
+    return '<div class="ph-audit' + (miss.length ? ' is-warn' : ' is-ok') + '">' +
+      '<p class="ph-audit__t">' + (miss.length
+        ? '사진 교체 확인 · 예시·빈 칸 ' + miss.length + '개'
+        : '사진 교체 확인 · 실제 사진으로 모두 채워졌어요') + '</p>' +
+      '<div class="ph-audit__list">' + rows.map(function (r) {
+        return '<span class="ph-audit__row' + (r.ok ? ' is-ok' : '') + '"><i>' + (r.ok ? '✓' : '!') + '</i>' + esc(r.label) + ' <b>' + (r.ok ? '실제' : '예시·없음') + '</b></span>';
+      }).join('') + '</div>' +
+      '<p class="ph-audit__d">' + (miss.length
+        ? '최종본 전에 <b>예시·빈 칸</b>을 대표님 실제 사진으로 바꿔 주세요. 예시 사진은 실제 사례가 아닙니다.'
+        : '모두 실제 사진입니다 · 이대로 링크를 켜도 됩니다.') + '</p>' +
+    '</div>';
+  }
+
   /* ── 화면 ───────────────────────────────────────────────── */
   function setCrumbs(items) {
     if (!crumbsEl) return;
@@ -438,15 +562,40 @@
     mainEl.innerHTML = h;
   }
 
-  /* 레퍼런스 시안 */
+  /* 레퍼런스 시안 — 업종 분류(카테고리) 필터 */
+  function sampleCatOf(k) {
+    var sample = SAMPLES[k] || {};
+    return sample.lpCat || 'life';
+  }
+  function lpCatLabel(k) {
+    var list = R.LP_CATS || [];
+    for (var i = 0; i < list.length; i++) if (list[i].k === k) return list[i].label;
+    return '일상·체험형';
+  }
   function renderSamples() {
     setCrumbs(['랜딩페이지', '레퍼런스 시안']);
+    var keys = Object.keys(SAMPLES);
+    var cats = R.LP_CATS || [{ k: 'all', label: '전체' }];
+    var countOf = function (k) {
+      return k === 'all' ? keys.length : keys.filter(function (x) { return sampleCatOf(x) === k; }).length;
+    };
+    var list = keys.filter(function (k) { return st.sampleCat === 'all' || sampleCatOf(k) === st.sampleCat; });
+    var chips = cats.map(function (c) {
+      var n = countOf(c.k);
+      if (!n) return '';
+      return '<button class="suggest' + (st.sampleCat === c.k ? ' is-on' : '') + '" data-lp="sample-cat" data-cat="' + esc(c.k) + '">' +
+        esc(c.label) + ' <span class="lp-cat__n">' + n + '</span></button>';
+    }).join('');
+
     var h = '<div class="wrap"><div class="detail__head"><div>' +
-      '<h1 class="detail__title">레퍼런스 시안 ' + Object.keys(SAMPLES).length + '종</h1>' +
-      '<p class="detail__sub"><span>그대로 미리 보고, 톤만 가져다 내 가게로 시작할 수 있어요</span></p></div>' +
+      '<h1 class="detail__title">레퍼런스 시안 ' + keys.length + '종</h1>' +
+      '<p class="detail__sub"><span>업종별로 분류했어요 · 톤만 가져다 내 가게로 시작할 수 있어요</span></p></div>' +
       '<button class="btn btn--line" data-lp="home">← 홈</button></div>' +
+      '<div class="lp-cats">' + chips + '</div>' +
+      '<p class="hint" style="margin:2px 0 6px">' + esc(lpCatLabel(st.sampleCat)) +
+        (st.sampleCat === 'all' ? ' · 신뢰·상담형(변호사·세무사·노무사) / 프리미엄 의료형(피부과·성형외과) / 전후·사례형(인테리어) / 사례·증거형(중고차)' : '') + '</p>' +
       '<div class="sflp-grid">';
-    Object.keys(SAMPLES).forEach(function (k) {
+    list.forEach(function (k) {
       var s = SAMPLES[k];
       h += '<article class="sflp-sample">' +
         '<div class="sflp-live-btn" role="button" tabindex="0" data-lp="open-sample" data-key="' + esc(k) + '" aria-label="' + esc(s.label) + ' 실제 페이지 미리보기">' +
@@ -454,7 +603,7 @@
         '</div>' +
         '<div class="sflp-sample__body">' +
           '<p class="sflp-sample__title">' + esc(s.label) + '<span class="badge-example">예시</span></p>' +
-          '<p class="sflp-sample__meta">' + esc(s.toneLabel) + ' · ' + esc(s.industry) + '</p>' +
+          '<p class="sflp-sample__meta"><b class="lp-cat__tag">' + esc(lpCatLabel(sampleCatOf(k))) + '</b> · ' + esc(s.toneLabel) + ' · ' + esc(s.industry) + '</p>' +
           '<div class="sflp-sample__actions">' +
             '<button class="btn btn--soft btn--sm" data-lp="open-sample" data-key="' + esc(k) + '">미리보기</button>' +
             '<button class="btn btn--line btn--sm" data-lp="start-from-sample" data-key="' + esc(k) + '">이 톤으로 시작</button>' +
@@ -463,7 +612,7 @@
         '</div>' +
       '</article>';
     });
-    h += '</div><p class="hint" style="margin-top:18px">위 12종은 <b>예시 시안</b>이고, 실제 페이지·시안 주소는 <b>로그인한 계정에서만</b> 열립니다 · 예) <code class="mono">lp.html?sample=pilates</code></p></div>';
+    h += '</div><p class="hint" style="margin-top:18px">모두 <b>예시 시안</b>입니다 · 실제 페이지·시안 주소는 <b>로그인한 계정에서만</b> 열립니다 · 예) <code class="mono">lp.html?sample=usedcar</code></p></div>';
     mainEl.innerHTML = h;
   }
 
@@ -474,7 +623,7 @@
     setCrumbs(['랜딩페이지', '레퍼런스 시안', s.label]);
     var h = '<div class="wrap"><div class="detail__head"><div>' +
       '<h1 class="detail__title">' + esc(s.page.name) + '</h1>' +
-      '<p class="detail__sub"><span class="pill pill--sample">예시 시안</span><span>' + esc(s.toneLabel) + '</span><span>' + esc(s.industry) + '</span><span>저장되지 않음</span></p></div>' +
+      '<p class="detail__sub"><span class="pill pill--sample">예시 시안</span><span>' + esc(lpCatLabel(sampleCatOf(st.sampleKey))) + '</span><span>' + esc(s.toneLabel) + '</span><span>' + esc(s.industry) + '</span><span>저장되지 않음</span></p></div>' +
       '<button class="btn btn--line" data-lp="samples">← 시안 목록</button></div>';
     h += previewToolbar({ sample: true, key: st.sampleKey });
     h += previewBody(s.page);
@@ -681,16 +830,55 @@
           '<span class="sflp-tone__note">' + esc(t.note) + '</span>' +
         '</button>';
       }).join('');
-      return '<label class="field"><span class="field__label">대표 사진 URL (선택)</span>' +
-        '<input class="input" data-lp-field="hero_image" type="text" value="' + esc(a('hero_image') || '') + '" placeholder="https://… (매장·대표 메뉴 사진)" /></label>' +
-        '<p class="hint" style="margin-top:8px">사진이 없으면 업종 기본 스타일로 깔끔하게 만듭니다. 나중에 고치기에서 언제든 바꿀 수 있어요.</p>' +
-        '<p class="section-title" style="font-size:13.5px;margin:20px 0 10px">디자인 톤</p>' +
-        '<div class="sflp-tones">' + tones + '</div>';
+      var proc = processList();
+      var procPh = ['실측·상담', '자재·견적 안내', '시공·작업', '마감·확인'];
+      var procRows = proc.map(function (st2, i) {
+        return '<div class="ph-step">' +
+          '<div class="ph-step__head"><span class="ph-step__no">' + (i + 1) + '</span>' +
+            '<input class="input" data-lp-process-t="' + i + '" type="text" value="' + esc(st2.t) + '" placeholder="' + esc(procPh[i]) + '" /></div>' +
+          photoSlotHtml('process:' + i, (i + 1) + '단계 사진', st2.image, { theme: theme }) +
+        '</div>';
+      }).join('');
+
+      var carBlock = '';
+      if (isCarCat()) {
+        var cc = carCase();
+        var carMiss = R.CAR_SLOTS.filter(function (s2) { return !cc.shots[s2.k]; }).length;
+        carBlock = '<p class="section-title" style="font-size:13.5px;margin:22px 0 8px">중고차 사례 4컷 <span class="req">사례당 최소 4장</span></p>' +
+          '<p class="hint" style="margin-bottom:8px">전면 전신 / 측면·후면 / 계기판 / 엔진룸·손상 부위 — 같은 날 같은 매물에서 찍은 사진만 올려 주세요.</p>' +
+          '<div class="sflp-edit__grid">' +
+            '<label class="field"><span class="field__label">매물 이름</span><input class="input" data-lp-case-title type="text" value="' + esc(cc.title) + '" placeholder="예) 2019 기아 K5 1.6T" /></label>' +
+            '<label class="field"><span class="field__label">가격</span><input class="input" data-lp-case-price type="text" value="' + esc(cc.price) + '" placeholder="예) 1,250만원" /></label>' +
+          '</div>' +
+          '<div class="ph-grid">' + R.CAR_SLOTS.map(function (s2) {
+            return photoSlotHtml('car:' + s2.k, s2.label, cc.shots[s2.k], { theme: theme });
+          }).join('') + '</div>' +
+          '<p class="ph-miss' + (carMiss ? ' is-warn' : '') + '">' +
+            (carMiss ? '아직 ' + carMiss + '칸이 비어 있어요 · 4컷을 모두 올려야 사례가 완성됩니다.' : '4컷이 모두 실제 사진으로 채워졌어요.') +
+          '</p>';
+      }
+
+      return '<div class="ph-flow">' +
+        '<div class="ph-lead"><b>① 대표님 실제 사진이 가장 먼저예요</b>' +
+          '<span>스톡·예시 사진으로 실제 사례를 대체하지 마세요. 여기서 올린 사진이 페이지에 그대로 들어갑니다. 올리지 않은 칸은 <span class="badge-example">예시</span>로 표시되고, 마지막 확인에서 교체 목록을 보여 드려요.</span>' +
+        '</div>' +
+        '<p class="section-title" style="font-size:13.5px;margin:18px 0 8px">대표 사진</p>' +
+        photoSlotHtml('hero', '대표 사진 (가게 전경 · 대표 메뉴 · 작업 장면)', a('hero_image'), { theme: theme, hint: '가로 사진이 잘 어울려요 · 올리면 자동으로 줄여 저장합니다' }) +
+        '<p class="section-title" style="font-size:13.5px;margin:22px 0 8px">절차(Process) 사진 — 4단계</p>' +
+        '<p class="hint" style="margin-bottom:8px">진행 순서를 사진으로 보여 주면 상담 전에 믿음이 생깁니다. 단계 이름만 적고 사진은 나중에 올려도 돼요.</p>' +
+        procRows +
+        '<p class="section-title" style="font-size:13.5px;margin:22px 0 8px">버튼(CTA) 옆 신뢰 사진</p>' +
+        photoSlotHtml('trust', 'CTA 옆 신뢰 사진 (실제 상담·시공·작업 장면)', a('trust_image'), { theme: theme, hint: '마지막 버튼 바로 옆에 들어갑니다' }) +
+        carBlock +
+        '<p class="section-title" style="font-size:13.5px;margin:22px 0 10px">디자인 톤</p>' +
+        '<div class="sflp-tones">' + tones + '</div>' +
+      '</div>';
     }
 
     if (step.type === 'final') {
       var rows = reviewRows();
-      return '<div style="display:grid;gap:8px;margin-bottom:16px">' +
+      return photoAuditHtml(R.pageDataFromBrief(buildBrief())) +
+        '<div style="display:grid;gap:8px;margin-bottom:16px">' +
         '<label class="field"><span class="field__label">페이지 제목 (내 프로젝트에 이 이름으로 쌓여요)</span>' +
         '<input class="input" data-lp-field="__title" type="text" value="' + esc(st.wizard.title || wizardTitle()) + '" placeholder="페이지 제목" /></label></div>' +
         '<div class="review">' + rows + '</div>' +
@@ -713,7 +901,7 @@
       ['위치', A2.online_only ? '온라인만 운영' : A2.place_address],
       ['여는 시간', A2.hours_note ? '시간은 문의로 안내' : A2.hours],
       ['디자인 톤', (R.THEMES[A2.theme || ''] || {}).label || '업종 기본'],
-      ['대표 사진', A2.hero_image || '없음 (기본 스타일)']
+      ['사진', photoSummary()]
     ];
     return rows.map(function (r) {
       var val = S(r[1]).trim();
@@ -743,6 +931,20 @@
         menu.push({ name: n ? n.value : '', price: p ? p.value : '' });
       }
       st.wizard.answers.menu = menu;
+    }
+    if (step.type === 'design') {
+      var procs = processList();
+      for (var pi = 0; pi < procs.length; pi++) {
+        var tEl = mainEl.querySelector('[data-lp-process-t="' + pi + '"]');
+        if (tEl) procs[pi].t = tEl.value;
+      }
+      st.wizard.answers.process_steps = procs;
+      var cc = carCase();
+      var ctEl = mainEl.querySelector('[data-lp-case-title]');
+      var cpEl = mainEl.querySelector('[data-lp-case-price]');
+      if (ctEl) cc.title = ctEl.value;
+      if (cpEl) cc.price = cpEl.value;
+      st.wizard.answers.car_cases = [cc];
     }
   }
 
@@ -813,7 +1015,7 @@
     var k = cur().key;
     if (k === 'differentiator') st.wizard.answers.no_differentiator = true;
     else if (k === 'quote') st.wizard.answers.no_quote = true;
-    else if (k === 'design') st.wizard.answers.hero_image = '';
+    else if (k === 'design') { /* 사진은 그대로 둡니다 */ }
     else st.wizard.answers[k] = '';
     next();
   }
@@ -841,9 +1043,19 @@
       hours_note: !!A2.hours_note,
       phone: S(A2.phone).trim(),
       hero_image: S(A2.hero_image).trim(),
+      trust_image: S(A2.trust_image).trim(),
+      trust_caption: S(A2.trust_caption).trim(),
+      process_steps: processList().filter(function (x) { return S(x.t).trim() || S(x.d).trim() || S(x.image).trim(); }),
+      car_cases: isCarCat() ? [carCase()] : [],
       theme: S(A2.theme).trim(),
       area: S(A2.area).trim()
     };
+  }
+
+  function photoSummary() {
+    var rows = photoAudit(R.pageDataFromBrief(buildBrief()));
+    var ok = rows.filter(function (r) { return r.ok; }).length;
+    return '실제 ' + ok + ' / ' + rows.length + '칸' + (ok < rows.length ? ' (예시·빈 칸 ' + (rows.length - ok) + '개)' : '');
   }
 
   async function submit() {
@@ -959,7 +1171,32 @@
         '<label class="field"><span class="field__label">주소</span><input class="input" data-edit="address" type="text" value="' + esc(p.place.address) + '" /></label>' +
         '<label class="field"><span class="field__label">여는 시간</span><input class="input" data-edit="hours" type="text" value="' + esc(p.place.hours) + '" /></label>' +
       '</div>' +
-      '<label class="field"><span class="field__label">대표 사진 URL</span><input class="input" data-edit="hero_image" type="text" value="' + esc(p.hero_image) + '" /></label>' +
+      '<p class="section-title" style="font-size:13.5px;margin:16px 0 8px">사진 · 실제 사진이 먼저예요</p>' +
+      '<p class="hint" style="margin-bottom:8px">여기서 바꾼 사진은 저장을 눌러야 페이지에 반영됩니다. 올리지 않은 칸은 <span class="badge-example">예시</span>로 표시됩니다.</p>' +
+      '<div class="ph-grid">' +
+        photoSlotHtml('hero', '대표 사진', p.hero_image, { theme: p.theme, scope: 'edit' }) +
+        photoSlotHtml('trust', 'CTA 옆 신뢰 사진', p.trust_image, { theme: p.theme, scope: 'edit' }) +
+      '</div>' +
+      '<label class="field"><span class="field__label">신뢰 사진 설명 (선택)</span><input class="input" data-edit="trust_caption" type="text" value="' + esc(p.trust_caption) + '" placeholder="예) 실제 시공 현장" /></label>' +
+      '<p class="section-title" style="font-size:13.5px;margin:16px 0 8px">절차(Process) 사진</p>' +
+      '<div class="ph-grid">' + [0, 1, 2, 3].map(function (i) {
+        var stp = p.process_steps[i] || { t: '', image: '' };
+        return '<div class="ph-step"><input class="input" data-edit-process-t="' + i + '" type="text" value="' + esc(stp.t) + '" placeholder="' + (i + 1) + '단계 이름" />' +
+          photoSlotHtml('process:' + i, (i + 1) + '단계 사진', stp.image, { theme: p.theme, scope: 'edit' }) + '</div>';
+      }).join('') + '</div>' +
+      ((function () {
+        var c0 = p.car_cases[0] || { title: '', price: '', shots: {} };
+        var isCar = p.car_cases.length || /자동차|중고차|수출/.test(String(p.eyebrow || '') + ' ' + String(p.name || ''));
+        if (!isCar) return '';
+        return '<p class="section-title" style="font-size:13.5px;margin:16px 0 8px">중고차 사례 4컷 <span class="req">사례당 최소 4장</span></p>' +
+          '<div class="sflp-edit__grid">' +
+            '<label class="field"><span class="field__label">매물 이름</span><input class="input" data-edit-case-title type="text" value="' + esc(c0.title) + '" /></label>' +
+            '<label class="field"><span class="field__label">가격</span><input class="input" data-edit-case-price type="text" value="' + esc(c0.price) + '" /></label>' +
+          '</div>' +
+          '<div class="ph-grid">' + R.CAR_SLOTS.map(function (slot) {
+            return photoSlotHtml('car:' + slot.k, slot.label, (c0.shots || {})[slot.k], { theme: p.theme, scope: 'edit' });
+          }).join('') + '</div>';
+      })()) +
       '<p class="section-title" style="font-size:13.5px;margin:8px 0 0">색상 톤</p>' + toneOptions(st.editTheme || p.theme) +
       '<div class="sflp-edit__foot"><button class="btn btn--primary" data-lp="save-edit">저장하고 미리보기</button>' +
       '<span class="hint">저장하면 미리보기 탭에 바로 반영됩니다.</span></div>' +
@@ -976,13 +1213,30 @@
       if (n && n.value.trim()) menu.push({ name: n.value.trim(), price: pr ? pr.value.trim() : '' });
     }
     var theme = p.theme || st.editTheme || 'cream';
+    var proc = [0, 1, 2, 3].map(function (i) {
+      var stp = p.process_steps[i] || { t: '', d: '', image: '' };
+      var el = mainEl.querySelector('[data-edit-process-t="' + i + '"]');
+      return { t: el ? el.value : stp.t, d: stp.d, image: stp.image };
+    }).filter(function (x) { return S(x.t).trim() || S(x.image).trim(); });
+    var cars = p.car_cases.slice(0, 3).map(function (c, i) {
+      if (i > 0) return c;
+      var ct = mainEl.querySelector('[data-edit-case-title]');
+      var cp = mainEl.querySelector('[data-edit-case-price]');
+      return { title: ct ? ct.value : c.title, price: cp ? cp.value : c.price, note: c.note, shots: c.shots };
+    });
     return {
       version: 1,
       name: val('name') || p.name,
       eyebrow: val('eyebrow'),
       tagline: val('tagline'),
       theme: theme,
-      hero_image: val('hero_image'),
+      hero_image: p.hero_image,
+      trust_image: p.trust_image,
+      trust_caption: val('trust_caption'),
+      process_title: p.process_title,
+      process_note: p.process_note,
+      process_steps: proc,
+      car_cases: cars,
       story: { title: p.story.title, body: val('story') },
       features: p.features,
       menu: menu.length ? menu : p.menu,
@@ -1019,6 +1273,7 @@
   function publishBody(item, page) {
     var published = item.status === 'published';
     var h = '<div class="sflp-pub">';
+    h += photoAuditHtml(page);
     h += '<div class="sflp-pub__state">' + statusPill(item.status) +
       '<p class="sflp-pub__desc">' + (published
         ? '지금 이 주소는 로그인한 계정에서 이 페이지를 엽니다.'
@@ -1116,6 +1371,87 @@
     }
   }
 
+  /* ── 사진 올리기 · 빼기 ───────────────────────────────────── */
+  function setWizardPhoto(kind, src) {
+    if (kind === 'hero') st.wizard.answers.hero_image = src;
+    else if (kind === 'trust') st.wizard.answers.trust_image = src;
+    else if (kind.indexOf('process:') === 0) {
+      var procs = processList();
+      var i = parseInt(kind.split(':')[1], 10) || 0;
+      if (!procs[i]) return;
+      procs[i].image = src;
+      st.wizard.answers.process_steps = procs;
+    } else if (kind.indexOf('car:') === 0) {
+      var cc = carCase();
+      var k = kind.split(':')[1];
+      if (!(k in cc.shots)) return;
+      cc.shots[k] = src;
+      st.wizard.answers.car_cases = [cc];
+    }
+  }
+  function setEditPhoto(kind, src) {
+    var d = R.normalize(st.editDraft || pageOf(st.current));
+    if (kind === 'hero') d.hero_image = src;
+    else if (kind === 'trust') d.trust_image = src;
+    else if (kind.indexOf('process:') === 0) {
+      var i = parseInt(kind.split(':')[1], 10) || 0;
+      d.process_steps = d.process_steps || [];
+      while (d.process_steps.length <= i) d.process_steps.push({ t: '', d: '', image: '' });
+      d.process_steps[i].image = src;
+    } else if (kind.indexOf('car:') === 0) {
+      var k = kind.split(':')[1];
+      d.car_cases = (d.car_cases && d.car_cases.length) ? d.car_cases : [{ title: '', price: '', note: '', shots: {} }];
+      d.car_cases[0].shots = d.car_cases[0].shots || {};
+      if (!(k in d.car_cases[0].shots)) d.car_cases[0].shots[k] = '';
+      d.car_cases[0].shots[k] = src;
+    }
+    st.editDraft = d;
+  }
+
+  mainEl.addEventListener('change', function (e) {
+    var input = e.target.closest('input[type="file"][data-lp-upload]');
+    if (!input) return;
+    var kind = input.getAttribute('data-lp-upload');
+    var scope = input.getAttribute('data-upload-scope') || 'wizard';
+    var file = input.files && input.files[0];
+    if (!file) return;
+    toast('사진을 줄이는 중…', { ms: 1500 });
+    readImageFile(file).then(function (img) {
+      if (scope === 'edit') {
+        if (st.view === 'project') st.editDraft = readEdit(st.editDraft || pageOf(st.current));
+        setEditPhoto(kind, img.src);
+        renderProject();
+      } else {
+        if (st.view === 'wizard') readStep();
+        setWizardPhoto(kind, img.src);
+        renderWizard();
+      }
+      toast('사진을 올렸어요 · ' + img.w + '×' + img.h + 'px로 줄여 저장했습니다', { ms: 2800 });
+    })['catch'](function (err) {
+      toast((err && err.message) || '사진을 올리지 못했어요', { warn: true, ms: 4200 });
+    });
+    input.value = '';
+  });
+
+  mainEl.addEventListener('click', function (e) {
+    var clr = e.target.closest('[data-lp-photo-clear]');
+    if (!clr) return;
+    e.preventDefault();
+    var kind = clr.getAttribute('data-lp-photo-clear');
+    var scope = clr.getAttribute('data-upload-scope') || 'wizard';
+    if (scope === 'edit') {
+      if (st.view === 'project') st.editDraft = readEdit(st.editDraft || pageOf(st.current));
+      setEditPhoto(kind, '');
+      renderProject();
+      toast('사진을 뺐어요 · 예시로 표시됩니다', { ms: 2200 });
+    } else {
+      if (st.view === 'wizard') readStep();
+      setWizardPhoto(kind, '');
+      renderWizard();
+      toast('사진을 뺐어요 · 예시로 표시됩니다', { ms: 2200 });
+    }
+  });
+
   /* ── 이벤트 ─────────────────────────────────────────────── */
   mainEl.addEventListener('click', function (e) {
     var t = e.target.closest('[data-lp]');
@@ -1127,7 +1463,8 @@
       case 'home': st.view = 'home'; render(); window.scrollTo({ top: 0 }); break;
       case 'new': openWizard(); break;
       case 'projects': st.view = 'projects'; st.filter = 'all'; render(); if (!st.loaded) loadProjects(); window.scrollTo({ top: 0 }); break;
-      case 'samples': st.view = 'samples'; render(); window.scrollTo({ top: 0 }); break;
+      case 'samples': st.view = 'samples'; st.sampleCat = 'all'; render(); window.scrollTo({ top: 0 }); break;
+      case 'sample-cat': st.sampleCat = t.getAttribute('data-cat') || 'all'; renderSamples(); window.scrollTo({ top: 0 }); break;
       case 'open-sample': st.sampleKey = t.getAttribute('data-key'); st.view = 'sample'; st.device = 'pc'; render(); window.scrollTo({ top: 0 }); break;
       case 'start-from-sample': startFromSample(t.getAttribute('data-key')); break;
       case 'open-project': openProject(t.getAttribute('data-id')); break;

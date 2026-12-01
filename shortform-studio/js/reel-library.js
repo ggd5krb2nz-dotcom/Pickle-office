@@ -12,7 +12,8 @@ window.ReelLibrary = (function () {
   var DATA = window.REEL_REFS || { categories: ['전체'], refs: [] };
   var CATS = DATA.categories || ['전체'];
   var REFS = DATA.refs || [];
-  var state = { q: '', cat: '전체' };
+  var RECO = window.RefReco || null;
+  var state = { q: '', cat: '전체', type: '전체' };
   var bound = false;
 
   function esc(v) {
@@ -38,13 +39,20 @@ window.ReelLibrary = (function () {
       (r.steps || []).map(function (s) { return s.name + ' ' + s.line + ' ' + s.why; }).join(' ')
     ].join(' ');
   }
+  function typeOf(r) { return String(r.subType || '') || (RECO ? RECO.typeOf(r) : '기준 알려주기형'); }
   function filtered() {
     var q = norm(state.q);
     return REFS.filter(function (r) {
       if (state.cat !== '전체' && r.cat !== state.cat) return false;
+      if (state.type !== '전체' && typeOf(r) !== state.type) return false;
       if (!q) return true;
       return norm(haystack(r)).indexOf(q) >= 0;
     });
+  }
+  function typeCounts() {
+    var out = { '전체': REFS.length };
+    REFS.forEach(function (r) { var t = typeOf(r); out[t] = (out[t] || 0) + 1; });
+    return out;
   }
   function countFor(cat) {
     if (cat === '전체') return REFS.length;
@@ -62,6 +70,7 @@ window.ReelLibrary = (function () {
           (r.top ? '<span class="rref-badge">TOP</span>' : '<span class="rref-badge rref-badge--ghost">' + esc(r.cat.split('·')[0]) + '</span>') +
           '<span class="rref-views">' + (r.views ? '조회 ' + esc(r.views) : '패턴 분석') + '</span>' +
         '</span>' +
+        '<span class="rref-type">' + esc(typeOf(r)) + '</span>' +
         '<span class="rref-hook">' + nl2br(r.hook) + '</span>' +
         '<span class="rref-thumb__foot"><span>' + esc(r.scenes) + '장면 · ' + esc(r.len) + ' · ' + esc(r.fmt) + '</span><span class="rref-play" aria-hidden="true">▶</span></span>' +
       '</span>' +
@@ -96,6 +105,13 @@ window.ReelLibrary = (function () {
         (c === '전체' ? '전체' : esc(c)) + '<span>' + n + '</span></button>';
     }).join('');
 
+    var tc = typeCounts();
+    var typeChips = (RECO ? RECO.TYPES : ['전체']).filter(function (t) { return t === '전체' || tc[t]; })
+      .map(function (t) {
+        return '<button class="rref-chip rref-chip--type' + (state.type === t ? ' is-on' : '') + '" data-rref-type="' + esc(t) + '">' +
+          esc(t) + '<span>' + (tc[t] || 0) + '</span></button>';
+      }).join('');
+
     main.innerHTML = '<div class="wrap rref-wrap">' +
       '<div class="detail__head">' +
         '<div>' +
@@ -121,6 +137,9 @@ window.ReelLibrary = (function () {
       '</div>' +
 
       '<div class="rref-chips">' + chips + '</div>' +
+      '<p class="rref-typelabel">전문직·업종별 레퍼런스 유형</p>' +
+      '<div class="rref-chips rref-chips--type">' + typeChips + '</div>' +
+      (RECO ? RECO.panelHtml('library', {}, { count: 3 }) : '') +
       '<div id="rref-grid-host">' + gridHtml() + '</div>' +
 
       '<p class="hint" style="margin-top:18px">조회수는 확인된 사례만 적고, 나머지는 업종 패턴 분석으로 표시합니다 · 실제 영상 지표는 계정에서 확인해 주세요</p>' +
@@ -222,10 +241,24 @@ window.ReelLibrary = (function () {
     var main = document.getElementById('main');
     var root = document.getElementById('modal-root');
 
+    if (RECO) RECO.setRerender('library', function () { if (document.getElementById('rref-grid-host')) render(); });
+    document.addEventListener('reco:open', function (e) {
+      if (!document.getElementById('rref-grid-host')) return;
+      if (e.detail && e.detail.id) openDetail(e.detail.id);
+    });
+    document.addEventListener('reco:apply', function (e) {
+      if (!document.getElementById('rref-grid-host')) return;
+      if (!e.detail || !e.detail.ref) return;
+      if (window.StudioStartFromRef) window.StudioStartFromRef(e.detail.ref);
+      else toast('위자드를 불러오지 못했어요 · 새로고침해 주세요', { warn: true });
+    });
+
     if (main) {
       main.addEventListener('click', function (e) {
         var cat = e.target.closest('[data-rref-cat]');
         if (cat) { state.cat = cat.getAttribute('data-rref-cat'); render(); return; }
+        var typ = e.target.closest('[data-rref-type]');
+        if (typ) { state.type = typ.getAttribute('data-rref-type'); render(); return; }
         if (e.target.closest('[data-rref-request]')) { openRequest(); return; }
         var open = e.target.closest('[data-rref-open]');
         if (open) { openDetail(open.getAttribute('data-rref-open')); return; }

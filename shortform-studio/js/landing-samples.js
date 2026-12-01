@@ -8,6 +8,7 @@
 window.LP_SAMPLES = {
   pilates: {
     key: 'pilates',
+    lpCat: 'beauty',
     label: '숨 필라테스',
     toneLabel: '크림 내추럴',
     industry: '운동·스튜디오',
@@ -50,6 +51,7 @@ window.LP_SAMPLES = {
 
   nail: {
     key: 'nail',
+    lpCat: 'beauty',
     label: '손끝 네일',
     toneLabel: '로지 뷰티',
     industry: '뷰티·네일',
@@ -92,6 +94,7 @@ window.LP_SAMPLES = {
 
   laundry: {
     key: 'laundry',
+    lpCat: 'life',
     label: '새하얀 세탁',
     toneLabel: '클린 블루',
     industry: '청소·이사·생활',
@@ -134,6 +137,7 @@ window.LP_SAMPLES = {
 
   frame09: {
     key: 'frame09',
+    lpCat: 'life',
     label: 'FRAME/09 스튜디오',
     toneLabel: '모던 다크',
     industry: '사진관·웨딩',
@@ -177,6 +181,7 @@ window.LP_SAMPLES = {
   /* ── 5. 카페 · 웜 에스프레소 ───────────────────────────── */
   cafe: {
     key: 'cafe',
+    lpCat: 'life',
     label: '온기 로스터리',
     toneLabel: '웜 에스프레소',
     industry: '식당·카페',
@@ -225,6 +230,7 @@ window.LP_SAMPLES = {
   /* ── 6. 인테리어 · 스톤 그레이 ─────────────────────────── */
   interior: {
     key: 'interior',
+    lpCat: 'beforeafter',
     label: '선과 면 인테리어',
     toneLabel: '스톤 그레이',
     industry: '인테리어·시공',
@@ -273,6 +279,7 @@ window.LP_SAMPLES = {
   /* ── 7. 병원 · 세이지 민트 ─────────────────────────────── */
   clinic: {
     key: 'clinic',
+    lpCat: 'premium',
     label: '바른결 한의원',
     toneLabel: '세이지 민트',
     industry: '병원·의원',
@@ -316,6 +323,7 @@ window.LP_SAMPLES = {
   /* ── 8. 전문직 · 네이비 & 골드 ─────────────────────────── */
   lawyer: {
     key: 'lawyer',
+    lpCat: 'trust',
     label: '윤슬 법률사무소',
     toneLabel: '네이비 & 골드',
     industry: '전문직·상담',
@@ -359,6 +367,7 @@ window.LP_SAMPLES = {
   /* ── 9. 자동차 수출 · 테크 블루 다크 ───────────────────── */
   exportcar: {
     key: 'exportcar',
+    lpCat: 'evidence',
     label: '수출카 다이렉트',
     toneLabel: '테크 블루 다크',
     industry: '자동차·수출',
@@ -408,6 +417,7 @@ window.LP_SAMPLES = {
   /* ── 10. 꽃집 · 소프트 피치 ────────────────────────────── */
   flower: {
     key: 'flower',
+    lpCat: 'life',
     label: '아틀리에 블룸',
     toneLabel: '소프트 피치',
     industry: '꽃집·플라워',
@@ -451,6 +461,7 @@ window.LP_SAMPLES = {
   /* ── 11. 펜션 · 내추럴 샌드 ────────────────────────────── */
   stay: {
     key: 'stay',
+    lpCat: 'life',
     label: '윤슬 스테이',
     toneLabel: '내추럴 샌드',
     industry: '펜션·숙소',
@@ -494,6 +505,7 @@ window.LP_SAMPLES = {
   /* ── 12. 교육 · 바이올렛 에이전시 ──────────────────────── */
   academy: {
     key: 'academy',
+    lpCat: 'life',
     label: '숏폼레시피 아카데미',
     toneLabel: '바이올렛 에이전시',
     industry: '교육·클래스',
@@ -537,6 +549,165 @@ window.LP_SAMPLES = {
         online_only: true
       },
       contact: { phone: '', detail: '카카오톡 채널 @shortform.recipe' }
+    }
+  },
+
+  /* ── 2단계 추가: 신뢰·상담형(세무) ─────────────────────── */
+  tax: {
+    key: 'tax',
+    lpCat: 'trust',
+    label: '한결 세무회계',
+    toneLabel: '네이비 & 골드',
+    industry: '전문직·상담',
+    page: {
+      version: 1,
+      name: '한결 세무회계',
+      eyebrow: '울산 남구 · 개인사업자 세무·노무',
+      tagline: '신고 달이 아니어도\n전화할 수 있는 세무사',
+      theme: 'lawyer',
+      menu_title: '상담·수임 항목',
+      hero_image: '',
+      story: {
+        title: '숫자보다 장부를 먼저 봅니다',
+        body: '신고 때만 연락하는 세무사는 놓치는 경비가 생깁니다. 한결은 매달 장부를 한 번씩 열어 보고, 빠진 증빙과 줄일 수 있는 세금을 먼저 알려 드립니다.\n\n연말에 몰아서 정리하지 않아도 되게, 달마다 짧게 확인하는 방식으로 일합니다.'
+      },
+      features: [
+        { t: '매달 장부 점검', d: '신고 전에 빠진 증빙을 먼저 알려 드립니다.' },
+        { t: '신고 전 사전 안내', d: '얼마를 내게 되는지 미리 말씀드려요.' },
+        { t: '노무 상담 함께', d: '직원 계약·급여 질문도 같은 창구에서.' }
+      ],
+      menu: [
+        { name: '기장 대행 (개인사업자)', price: '110,000원/월', note: '매출 1억 이하 기준' },
+        { name: '종합소득세 신고', price: '150,000원~', note: '장부 유무에 따라' },
+        { name: '노무 상담 (1회)', price: '80,000원', note: '계약서 검토 포함' }
+      ],
+      menu_note: '',
+      quote: {
+        text: '작년에 몰라서 놓친 경비를 올해는 미리 알려 주셨어요. 세금이 줄었습니다.',
+        from: '정O수 · 카페 운영 3년째'
+      },
+      cta: { label: '카톡으로 상담하기', href: 'https://pf.kakao.com/_shortform', kind: 'kakao' },
+      place: {
+        address: '울산 남구 삼산로 00, 4층',
+        hours: '평일 09:00 – 18:00 (상담 예약제)',
+        note: '토·일·공휴일 휴무 · 방문 전 예약'
+      },
+      contact: { phone: '052-000-0000', detail: '카카오톡 채널 @한결세무' },
+      process_steps: [
+        { t: '자료 정리', d: '매출·카드 내역을 카톡으로 보내 주세요.' },
+        { t: '장부 점검', d: '빠진 증빙과 경비 처리할 항목을 표시해 드립니다.' },
+        { t: '신고·납부 안내', d: '금액과 납부일을 미리 알려 드려요.' },
+        { t: '다음 달 체크', d: '한 달 뒤 다시 한 번 확인합니다.' }
+      ],
+      trust_caption: '실제 상담 장면'
+    }
+  },
+
+  /* ── 2단계 추가: 프리미엄 의료형(피부과) ───────────────── */
+  derma: {
+    key: 'derma',
+    lpCat: 'premium',
+    label: '온유 피부과',
+    toneLabel: '로지 뷰티',
+    industry: '병원·의원',
+    page: {
+      version: 1,
+      name: '온유 피부과',
+      eyebrow: '울산 삼산동 · 피부 시술 상담',
+      tagline: '시술보다 먼저,\n피부가 편한 순서를 정합니다',
+      theme: 'rose',
+      menu_title: '진료 항목',
+      hero_image: '',
+      story: {
+        title: '상담에 30분을 씁니다',
+        body: '같은 고민도 피부 상태에 따라 순서가 다릅니다. 온유는 상담에서 피부를 측정하고, 지금 해도 되는 시술과 나중에 하는 게 나은 시술을 나눠서 알려 드립니다.\n\n시술 전 확인표를 같이 채우고, 다운타임과 사후관리까지 설명한 뒤에 시작합니다.'
+      },
+      features: [
+        { t: '상담 30분', d: '급하게 정하지 않고 함께 순서를 정합니다.' },
+        { t: '시술 전 확인표', d: '다운타임·재시술 간격을 서면으로 드려요.' },
+        { t: '사후관리 안내', d: '다음 날 상태를 문자로 확인합니다.' }
+      ],
+      menu: [
+        { name: '피부 상담 (30분)', price: '10,000원', note: '측정 포함' },
+        { name: '레이저 토닝 1회', price: '80,000원~', note: '부위·횟수에 따라' },
+        { name: '재생 관리 1회', price: '120,000원~', note: '시술 후 관리' }
+      ],
+      menu_note: '비급여 항목은 시술 전에 금액을 안내합니다',
+      quote: {
+        text: '물어볼 다섯 가지를 알려 주셔서 그대로 물었더니, 설명이 훨씬 자세했어요.',
+        from: '김O아 · 2회차'
+      },
+      cta: { label: '상담 예약하기', href: 'https://pf.kakao.com/_shortform', kind: 'kakao' },
+      place: {
+        address: '울산 남구 삼산로 00, 6층',
+        hours: '평일 10:00 – 19:00 · 토 10:00 – 15:00',
+        note: '점심시간 13:00 – 14:00 · 일·공휴일 휴무'
+      },
+      contact: { phone: '052-000-0000', detail: '카카오톡 채널 @온유피부과' },
+      process_steps: [
+        { t: '상담·피부 측정', d: '지금 상태를 사진과 수치로 확인합니다.' },
+        { t: '시술 계획 안내', d: '순서와 간격, 비용을 한 장으로 정리해 드려요.' },
+        { t: '시술', d: '다운타임과 주의사항을 설명하고 진행합니다.' },
+        { t: '경과 확인', d: '다음 날과 일주일 뒤 상태를 확인합니다.' }
+      ]
+    }
+  },
+
+  /* ── 2단계 추가: 사례·증거형(중고차 4컷) ───────────────── */
+  usedcar: {
+    key: 'usedcar',
+    lpCat: 'evidence',
+    label: '든든 중고차',
+    toneLabel: '테크 블루 다크',
+    industry: '자동차·중고차',
+    page: {
+      version: 1,
+      name: '든든 중고차',
+      eyebrow: '울산 중고차 · 실물 4컷 공개',
+      tagline: '사진 네 장으로\n먼저 확인하고 오세요',
+      theme: 'exportcar',
+      menu_title: '매물과 가격',
+      hero_image: '',
+      story: {
+        title: '가격보다 먼저 사진 네 장',
+        body: '중고차는 사진에서 갈립니다. 든든은 매물마다 전면·측면·계기판·엔진룸을 같은 날 찍어 그대로 올립니다. 손상 부위도 숨기지 않고 표시합니다.\n\n가격은 주행거리·정비 이력·사고 유무로 나눠 설명하고, 수출 문의는 말소·통관 비용까지 함께 알려 드립니다.'
+      },
+      features: [
+        { t: '실물 4컷 공개', d: '전면·측면·계기판·엔진룸을 그대로 올립니다.' },
+        { t: '가격 이유 설명', d: '왜 이 가격인지 네 가지로 나눠 알려 드려요.' },
+        { t: '말소·이전 대행', d: '서류를 한 창구에서 처리합니다.' }
+      ],
+      menu: [
+        { name: '2019 K5 1.6T', price: '1,250만원', note: '8.2만km · 무사고' },
+        { name: '2018 아반떼 AD', price: '980만원', note: '11.4만km · 정비 이력 12건' },
+        { name: '수출 문의', price: '견적', note: '차종·항구에 따라' }
+      ],
+      menu_note: '실물 영상과 4컷은 카톡으로 먼저 보내 드립니다',
+      quote: {
+        text: '계기판이랑 엔진룸 사진을 먼저 보내줘서 헛걸음 안 했어요.',
+        from: '박O호 · 울주'
+      },
+      cta: { label: '실물 영상 받기', href: 'https://pf.kakao.com/_shortform', kind: 'kakao' },
+      place: {
+        address: '울산 울주군 구영리 00-0',
+        hours: '평일 09:00 – 19:00 · 토 10:00 – 17:00',
+        note: '일요일 휴무 · 방문 전 매물 확인'
+      },
+      contact: { phone: '052-000-0000', detail: '카카오톡 채널 @든든중고차' },
+      process_steps: [
+        { t: '입고·세차', d: '입고 당일 실물 상태를 사진으로 남깁니다.' },
+        { t: '4컷 촬영', d: '전면·측면·계기판·엔진룸을 같은 자리에서 찍습니다.' },
+        { t: '가격 산정', d: '주행거리·이력·사고 유무로 가격을 설명합니다.' },
+        { t: '말소·이전', d: '서류와 말소를 한 번에 처리합니다.' }
+      ],
+      car_cases: [
+        {
+          title: '2019 기아 K5 1.6T',
+          price: '1,250만원',
+          note: '주행 8.2만km · 무사고 · 정비 이력 12건 · 실물 확인 후 계약',
+          shots: { front: '', side: '', dash: '', engine: '' }
+        }
+      ]
     }
   }
 };

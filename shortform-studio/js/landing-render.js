@@ -51,6 +51,26 @@ window.LPRender = (function () {
     academy: 'academy'
   };
 
+  /* 중고차 사례 4컷 — 전면 전신 / 측면·후면 / 계기판 / 엔진룸·손상 부위 */
+  var CAR_SLOTS = [
+    { k: 'front',  label: '전면 전신',      pos: '50% 50%' },
+    { k: 'side',   label: '측면·후면',      pos: '18% 62%' },
+    { k: 'dash',   label: '계기판',         pos: '50% 82%' },
+    { k: 'engine', label: '엔진룸·손상 부위', pos: '78% 30%' }
+  ];
+  var CAR_POS = { front: '50% 50%', side: '18% 62%', dash: '50% 82%', engine: '78% 30%' };
+
+  /* 랜딩 레퍼런스 업종 분류 — 시안 화면의 카테고리 필터 */
+  var LP_CATS = [
+    { k: 'all',         label: '전체',            note: '업종 전체' },
+    { k: 'trust',       label: '신뢰·상담형',      note: '변호사·세무사·노무사' },
+    { k: 'premium',     label: '프리미엄 의료형',   note: '피부과·성형외과·의원' },
+    { k: 'beforeafter', label: '전후·사례형',      note: '인테리어·시공' },
+    { k: 'evidence',    label: '사례·증거형',      note: '중고차·수출' },
+    { k: 'beauty',      label: '뷰티·웰니스형',    note: '네일·필라테스' },
+    { k: 'life',        label: '일상·체험형',      note: '카페·꽃집·펜션·교육' }
+  ];
+
   function assetUrl(theme, opts) {
     var k = EXAMPLE_PHOTOS[theme] || EXAMPLE_PHOTOS.cream;
     var p = 'assets/lp/' + k + '.jpg';
@@ -122,6 +142,11 @@ window.LPRender = (function () {
       { t: '순정·호환 선택', d: '둘 다 견적 내어 고르시게 합니다.' },
       { t: '작업 사진', d: '들어낸 부품과 작업 전후를 남겨 드립니다.' }
     ] },
+    '자동차·중고차': { theme: 'exportcar', features: [
+      { t: '실물 4컷 공개', d: '전면·측면·계기판·엔진룸을 찍은 그대로 올립니다.' },
+      { t: '가격 이유 설명', d: '왜 이 가격인지 이력과 함께 알려 드립니다.' },
+      { t: '말소·이전 서류 대행', d: '서류를 한 창구에서 처리합니다.' }
+    ] },
     '자동차·수출': { theme: 'exportcar', features: [
       { t: '서류 일괄 대행', d: '말소·수출신고·통관을 한 창구에서 처리합니다.' },
       { t: '단계별 알림', d: '어디까지 진행됐는지 사진과 서류로 알려 드립니다.' },
@@ -165,6 +190,7 @@ window.LPRender = (function () {
     '꽃집·플라워': '꽃다발·꽃바구니',
     '인테리어·시공': '시공 항목과 기준 금액',
     '자동차·정비': '정비 항목',
+    '자동차·중고차': '매물과 가격',
     '자동차·수출': '대행 항목과 금액',
     '청소·이사·생활': '서비스 요금',
     '반려동물': '이용 요금',
@@ -240,6 +266,24 @@ window.LPRender = (function () {
         return { name: S(m.name || m.item).trim(), price: S(m.price).trim(), note: S(m.note).trim() };
       }).filter(function (m) { return m.name || m.price; }).slice(0, 6),
       menu_note: S(d.menu_note).trim(),
+      process_title: S(O(d.process).title).trim() || S(d.process_title).trim() || '진행 절차',
+      process_note: S(O(d.process).note).trim() || S(d.process_note).trim(),
+      process_steps: A(d.process_steps || O(d.process).steps).map(function (st) {
+        st = O(st);
+        return { t: S(st.t || st.title).trim(), d: S(st.d || st.text).trim(), image: S(st.image).trim() };
+      }).filter(function (st) { return st.t || st.d || st.image; }).slice(0, 6),
+      car_cases: A(d.car_cases).map(function (c) {
+        c = O(c);
+        var src = O(c.shots);
+        var shots = {};
+        CAR_SLOTS.forEach(function (slot) { shots[slot.k] = S(src[slot.k]).trim(); });
+        if (Array.isArray(c.shots)) {
+          c.shots.forEach(function (u, i) { if (CAR_SLOTS[i] && S(u).trim()) shots[CAR_SLOTS[i].k] = S(u).trim(); });
+        }
+        return { title: S(c.title).trim(), price: S(c.price).trim(), note: S(c.note).trim(), shots: shots };
+      }).filter(function (c) {
+        return c.title || c.price || CAR_SLOTS.some(function (slot) { return c.shots[slot.k]; });
+      }).slice(0, 3),
       menu_title: S(d.menu_title).trim() || '대표 메뉴와 가격',
       quote: { text: S(O(d.quote).text).trim(), from: S(O(d.quote).from).trim() },
       stats: A(d.stats).map(function (s) {
@@ -552,6 +596,34 @@ window.LPRender = (function () {
 '  .lp--firm .lp-name{font-size:31px}',
 '  .lp-stat b{font-size:18.5px}',
 '}',
+'/* ── 절차(Process) · 사례 4컷 · CTA 옆 신뢰 사진 ────────── */',
+'.lp-steps{margin-top:20px;display:grid}',
+'.lp-step{display:grid;grid-template-columns:34px 1fr;gap:12px;padding:16px 0;border-bottom:1px solid var(--line);align-items:start}',
+'.lp-step:last-child{border-bottom:0}',
+'.lp-step__no{font-size:11.5px;font-weight:800;color:var(--accent);letter-spacing:.02em;padding-top:3px}',
+'.lp-step__body{min-width:0}',
+'.lp-step__t{font-size:16px;font-weight:750;letter-spacing:-.02em;line-height:1.45}',
+'.lp-step__d{margin-top:4px;font-size:13.8px;color:var(--muted);line-height:1.7;white-space:pre-line}',
+'.lp-step__ph{grid-column:1/-1;margin:10px 0 0;border-radius:14px;overflow:hidden;background:var(--soft)}',
+'.lp-step__ph img{width:100%;max-height:360px;object-fit:cover}',
+'.lp-case{margin-top:18px;padding:16px;border:1px solid var(--line);border-radius:var(--radius);background:var(--card)}',
+'.lp-case__head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}',
+'.lp-case__head b{font-size:16.5px;font-weight:800;letter-spacing:-.02em}',
+'.lp-case__price{font-size:15px;font-weight:800;color:var(--accent);letter-spacing:-.01em}',
+'.lp-carcut{display:grid;grid-template-columns:1fr 1fr;gap:8px}',
+'.lp-cut{position:relative;margin:0;border-radius:12px;overflow:hidden;background:var(--soft);aspect-ratio:4/3}',
+'.lp-cut img{width:100%;height:100%;object-fit:cover}',
+'.lp-cut__label{position:absolute;left:0;right:0;bottom:0;padding:14px 9px 6px;font-size:11px;font-weight:750;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.62))}',
+'.lp-cut__ex{margin-left:6px;font-size:9.5px;font-weight:800;background:rgba(255,255,255,.9);color:#1B1B22;border-radius:999px;padding:1px 6px}',
+'.lp-case__note{margin-top:10px;font-size:12.5px;color:var(--muted);line-height:1.65;white-space:pre-line}',
+'.lp-close__grid{display:grid;grid-template-columns:1.05fr .95fr;gap:18px;align-items:center}',
+'.lp-close__text{min-width:0}',
+'.lp-close__media{position:relative;margin:0;border-radius:14px;overflow:hidden;background:rgba(255,255,255,.14);aspect-ratio:4/3}',
+'.lp-close__media img{width:100%;height:100%;object-fit:cover}',
+'.lp-close__media figcaption{position:absolute;left:8px;bottom:8px;font-size:10px;font-weight:800;background:rgba(20,18,30,.6);color:#fff;border-radius:999px;padding:3px 8px}',
+'[data-theme="dark"] .lp-close__media,[data-theme="tech"] .lp-close__media{background:rgba(0,0,0,.25)}',
+'@media (max-width:640px){.lp-close__grid{grid-template-columns:1fr;gap:12px}.lp-close__media{aspect-ratio:16/9}}',
+'@media (max-width:520px){.lp-carcut{grid-template-columns:1fr 1fr;gap:6px}.lp-case{padding:12px}.lp-step{padding:13px 0}}',
 '@media (prefers-reduced-motion:reduce){*{transition:none!important}}'
     ].join('\n');
   }
@@ -611,6 +683,46 @@ window.LPRender = (function () {
         }).join('') + '</div></section>');
     }
 
+    /* process — 절차(Process)와 진행 사진 */
+    if (p.process_steps.length) {
+      h.push('<section class="lp-sec lp-process"><p class="lp-kicker">Process</p><h2 class="lp-h2">' + esc(p.process_title) + '</h2>' +
+        '<div class="lp-steps">' + p.process_steps.map(function (st, i) {
+          return '<div class="lp-step">' +
+            '<span class="lp-step__no">' + (i + 1 < 10 ? '0' : '') + (i + 1) + '</span>' +
+            '<div class="lp-step__body">' +
+              (st.t ? '<p class="lp-step__t">' + nl2br(st.t) + '</p>' : '') +
+              (st.d ? '<p class="lp-step__d">' + nl2br(st.d) + '</p>' : '') +
+            '</div>' +
+            (st.image ? '<figure class="lp-step__ph"><img src="' + esc(st.image) + '" alt="' + esc(p.name) + ' ' + esc(st.t || '진행') + ' 사진" loading="lazy" /></figure>' : '') +
+          '</div>';
+        }).join('') + '</div>' +
+        (p.process_note ? '<div class="lp-menu-more">' + icon('clock') + '<span>' + esc(p.process_note) + '</span></div>' : '') +
+        '</section>');
+    }
+
+    /* 중고차 사례 4컷 — 전면 전신 / 측면·후면 / 계기판 / 엔진룸·손상 부위 */
+    if (p.car_cases.length) {
+      h.push('<section class="lp-sec lp-casesec"><p class="lp-kicker">Case</p><h2 class="lp-h2">사례 사진 4컷</h2>' +
+        '<p class="lp-body">실제 매물을 같은 날 찍은 사진만 올립니다. 아직 없는 칸은 예시로 표시됩니다.</p>' +
+        p.car_cases.map(function (c) {
+          var head = (c.title || c.price)
+            ? '<div class="lp-case__head">' + (c.title ? '<b>' + esc(c.title) + '</b>' : '<span></span>') +
+              (c.price ? '<span class="lp-case__price">' + esc(c.price) + '</span>' : '') + '</div>'
+            : '';
+          var grid = '<div class="lp-carcut">' + CAR_SLOTS.map(function (slot) {
+            var src = c.shots[slot.k];
+            var example = !src;
+            if (!src) src = assetUrl(p.theme, opts);
+            return '<figure class="lp-cut' + (example ? ' is-example' : '') + '" data-slot="' + slot.k + '">' +
+              '<img src="' + esc(src) + '" alt="' + esc(p.name) + ' ' + esc(slot.label) + ' 사진" loading="lazy" style="object-position:' + esc(CAR_POS[slot.k]) + '" />' +
+              '<figcaption class="lp-cut__label">' + esc(slot.label) + (example ? '<span class="lp-cut__ex">예시</span>' : '') + '</figcaption>' +
+            '</figure>';
+          }).join('') + '</div>';
+          return '<div class="lp-case">' + head + grid +
+            (c.note ? '<p class="lp-case__note">' + nl2br(c.note) + '</p>' : '') + '</div>';
+        }).join('') + '</section>');
+    }
+
     /* menu */
     if (p.menu.length || p.menu_note) {
       h.push('<section class="lp-sec"><p class="lp-kicker">Menu</p><h2 class="lp-h2">' + esc(p.menu_title) + '</h2><div class="lp-menu">' +
@@ -655,17 +767,21 @@ window.LPRender = (function () {
     }
     h.push('</div></section>');
 
-    /* trust photo (직접 올린 신뢰 사진이 있을 때만 · 절차·CTA 옆에 배치) */
-    if (p.trust_image) {
-      h.push('<figure class="lp-trust"><img src="' + esc(p.trust_image) + '" alt="' + esc(p.name) + ' 작업·공간 사진" loading="lazy" />' +
-        (p.trust_caption ? '<figcaption>' + esc(p.trust_caption) + '</figcaption>' : '') + '</figure>');
-    }
-
-    /* closing */
+    /* closing — CTA 옆에 신뢰 사진 (직접 올린 사진이 없으면 '예시' 표시) */
+    var trustExample = !p.trust_image;
+    var trustSrc = p.trust_image || assetUrl(p.theme, opts);
     h.push('<section class="lp-close">' +
-      '<p class="lp-close-t">' + esc(p.name) + '에<br>편하게 연락 주세요</p>' +
-      '<p class="lp-close-d">' + esc(p.place.hours || (p.place.online_only ? '온라인으로 문의받고 있어요.' : '예약·문의 환영합니다.')) + '</p>' +
-      '<a class="lp-btn" href="' + esc(link || (tel || '#info')) + '">' + esc(ctaLabel(p)) + icon('arrow') + '</a>' +
+      '<div class="lp-close__grid">' +
+        '<div class="lp-close__text">' +
+          '<p class="lp-close-t">' + esc(p.name) + '에<br>편하게 연락 주세요</p>' +
+          '<p class="lp-close-d">' + esc(p.place.hours || (p.place.online_only ? '온라인으로 문의받고 있어요.' : '예약·문의 환영합니다.')) + '</p>' +
+          '<a class="lp-btn" href="' + esc(link || (tel || '#info')) + '">' + esc(ctaLabel(p)) + icon('arrow') + '</a>' +
+        '</div>' +
+        '<figure class="lp-close__media">' +
+          '<img src="' + esc(trustSrc) + '" alt="' + esc(p.name) + ' 작업·상담 사진" loading="lazy" />' +
+          '<figcaption>' + (trustExample ? '예시 사진' : esc(p.trust_caption || '실제 작업·상담 사진')) + '</figcaption>' +
+        '</figure>' +
+      '</div>' +
       '</section>');
 
     /* footer */
@@ -732,6 +848,21 @@ window.LPRender = (function () {
       tagline: S(b.tagline).trim(),
       theme: theme,
       hero_image: S(b.hero_image).trim(),
+      trust_image: S(b.trust_image).trim(),
+      trust_caption: S(b.trust_caption).trim(),
+      process_title: S(b.process_title).trim() || '진행 절차',
+      process_note: S(b.process_note).trim(),
+      process_steps: A(b.process_steps).map(function (st) {
+        st = O(st);
+        return { t: S(st.t || st.title).trim(), d: S(st.d || st.text).trim(), image: S(st.image).trim() };
+      }).filter(function (st) { return st.t || st.d || st.image; }).slice(0, 6),
+      car_cases: A(b.car_cases).map(function (c) {
+        c = O(c);
+        var src = O(c.shots);
+        var shots = {};
+        CAR_SLOTS.forEach(function (slot) { shots[slot.k] = S(src[slot.k]).trim(); });
+        return { title: S(c.title).trim(), price: S(c.price).trim(), note: S(c.note).trim(), shots: shots };
+      }),
       story: {
         title: b.no_differentiator ? '우리 가게 이야기' : '우리가 이렇게 하는 이유',
         body: b.no_differentiator ? (S(b.tagline).trim() || '') : S(b.differentiator).trim()
@@ -755,6 +886,10 @@ window.LPRender = (function () {
   return {
     THEMES: THEMES,
     CATEGORY_PRESETS: CATEGORY_PRESETS,
+    CAR_SLOTS: CAR_SLOTS,
+    CAR_POS: CAR_POS,
+    LP_CATS: LP_CATS,
+    examplePhotoUrl: function (theme, opts) { return assetUrl(theme, opts); },
     CTA_TYPES: CTA_TYPES,
     normalize: normalize,
     themeOf: themeOf,
