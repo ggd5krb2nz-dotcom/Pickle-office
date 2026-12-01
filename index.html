@@ -8,6 +8,16 @@
 <meta name="theme-color" content="#F5F7FA" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%2320B2AA'/%3E%3Ccircle cx='5.5' cy='6.5' r='1.6' fill='%23fff'/%3E%3Ccircle cx='10.5' cy='6.5' r='1.6' fill='%23fff'/%3E%3Crect x='4.8' y='6' width='1.4' height='2.2' fill='%23123C38'/%3E%3Crect x='9.6' y='6' width='1.4' height='2.2' fill='%23123C38'/%3E%3Crect x='7' y='10' width='2' height='1.2' fill='%23FF8C42'/%3E%3C/svg%3E" />
 <link rel="stylesheet" href="css/styles.css" />
+<script>
+  /* 잠금 상태면 앱 내용이 잠깐이라도 보이지 않도록 첫 페인트 전에 표시 */
+  try {
+    if (!localStorage.getItem('pickle-office.lock.v1')) {
+      document.documentElement.className += ' is-locked';
+    }
+  } catch (e) {
+    document.documentElement.className += ' is-locked';
+  }
+</script>
 </head>
 <body>
 <noscript>
@@ -15,6 +25,44 @@
     채팅과 픽셀 사무실을 보려면 자바스크립트를 켜 주세요.
   </p>
 </noscript>
+
+<div class="lock" id="lock" role="dialog" aria-modal="true" aria-labelledby="lock-title" aria-describedby="lock-desc">
+  <div class="lock__card">
+    <div class="lock__mark" aria-hidden="true">
+      <svg viewBox="0 0 16 16" width="30" height="30"><ellipse cx="8" cy="9.4" rx="6" ry="5.4" fill="#FFFFFF"/><ellipse cx="5.4" cy="7.4" rx="1.7" ry="1.9" fill="#0E7C77"/><ellipse cx="10.6" cy="7.4" rx="1.7" ry="1.9" fill="#0E7C77"/><rect x="4.9" y="7.2" width="1.2" height="2.2" fill="#0E7C77"/><rect x="9.9" y="7.2" width="1.2" height="2.2" fill="#0E7C77"/><rect x="7.2" y="10.9" width="1.6" height="1" fill="#0E7C77"/></svg>
+      <span class="lock__lock-icon">
+        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M7.4 10V8.2a4.6 4.6 0 0 1 9.2 0V10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><rect x="4.8" y="10" width="14.4" height="10.2" rx="3.2" fill="currentColor"/><circle cx="12" cy="15.1" r="1.4" fill="#FFFFFF"/></svg>
+      </span>
+    </div>
+    <h1 class="lock__title" id="lock-title">합동 비서실</h1>
+    <p class="lock__desc" id="lock-desc">피클 · 뮤즈의 방 · 입장 비밀번호 4자리를 입력해 주세요</p>
+
+    <div class="lock__dots" id="lock-dots" aria-hidden="true">
+      <span class="lock__dot"></span>
+      <span class="lock__dot"></span>
+      <span class="lock__dot"></span>
+      <span class="lock__dot"></span>
+    </div>
+    <p class="lock__msg" id="lock-msg" role="status" aria-live="polite"></p>
+
+    <div class="lock__pad" id="lock-pad">
+      <button type="button" class="lock__key" data-key="1" aria-label="1">1</button>
+      <button type="button" class="lock__key" data-key="2" aria-label="2">2</button>
+      <button type="button" class="lock__key" data-key="3" aria-label="3">3</button>
+      <button type="button" class="lock__key" data-key="4" aria-label="4">4</button>
+      <button type="button" class="lock__key" data-key="5" aria-label="5">5</button>
+      <button type="button" class="lock__key" data-key="6" aria-label="6">6</button>
+      <button type="button" class="lock__key" data-key="7" aria-label="7">7</button>
+      <button type="button" class="lock__key" data-key="8" aria-label="8">8</button>
+      <button type="button" class="lock__key" data-key="9" aria-label="9">9</button>
+      <button type="button" class="lock__key lock__key--fn" data-key="clear" aria-label="전체 지우기">지움</button>
+      <button type="button" class="lock__key" data-key="0" aria-label="0">0</button>
+      <button type="button" class="lock__key lock__key--fn" data-key="back" aria-label="한 자리 지우기">&#9003;</button>
+    </div>
+
+    <p class="lock__foot">한 번 들어오면 기억해요 · 헤더의 <b>잠금</b> 버튼으로 다시 잠글 수 있어요</p>
+  </div>
+</div>
 
 <div class="app">
 
@@ -80,9 +128,15 @@
           </p>
         </div>
       </div>
-      <span class="badge" id="conn-badge" data-state="demo">
-        <i class="badge__dot" aria-hidden="true"></i><span id="conn-badge-text">DEMO</span>
-      </span>
+      <div class="chat__tools">
+        <span class="badge" id="conn-badge" data-state="demo">
+          <i class="badge__dot" aria-hidden="true"></i><span id="conn-badge-text">DEMO</span>
+        </span>
+        <button type="button" class="lockbtn" id="lock-btn" title="잠금" aria-label="잠그기 (다시 비밀번호가 필요해요)">
+          <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M8 10.5V9a4 4 0 0 1 8 0v1.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect x="5.6" y="10.5" width="12.8" height="9.4" rx="3" fill="currentColor"/></svg>
+          <span>잠금</span>
+        </button>
+      </div>
     </header>
 
     <div class="chat__log" id="log" role="log" aria-live="polite" aria-label="대화 내용"></div>
@@ -119,6 +173,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="js/config.js"></script>
+<script src="js/lock.js"></script>
 <script src="js/office.js"></script>
 <script src="js/app.js"></script>
 </body>

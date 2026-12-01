@@ -612,37 +612,46 @@
   });
 
   /* ── 시작 ───────────────────────────────────────────────── */
-  render(true);
-  autoGrow();
+  function boot() {
+    render(true);
+    autoGrow();
 
-  if (CONFIG_HALF) {
-    state.items = loadDemo();
-    state.ids = Object.create(null);
-    state.items.forEach(function (m) { state.ids[m.id] = true; });
-    render(true);
-    setConn('error');
-    if (hintTextEl) hintTextEl.textContent = 'config.js 값이 비어 있거나 형식이 달라요 · SUPABASE_URL과 ANON_KEY를 확인해 주세요';
-    toast('config.js의 Supabase URL/키를 확인해 주세요 (지금은 데모로 보여요)');
-  } else if (!LIVE) {
-    state.items = loadDemo();
-    state.ids = Object.create(null);
-    state.items.forEach(function (m) { state.ids[m.id] = true; });
-    render(true);
-    setConn('demo');
-    if (window.OfficeScene) {
-      setTimeout(function () { window.OfficeScene.work('muse', 2600); }, 900);
+    if (CONFIG_HALF) {
+      state.items = loadDemo();
+      state.ids = Object.create(null);
+      state.items.forEach(function (m) { state.ids[m.id] = true; });
+      render(true);
+      setConn('error');
+      if (hintTextEl) hintTextEl.textContent = 'config.js 값이 비어 있거나 형식이 달라요 · SUPABASE_URL과 ANON_KEY를 확인해 주세요';
+      toast('config.js의 Supabase URL/키를 확인해 주세요 (지금은 데모로 보여요)');
+    } else if (!LIVE) {
+      state.items = loadDemo();
+      state.ids = Object.create(null);
+      state.items.forEach(function (m) { state.ids[m.id] = true; });
+      render(true);
+      setConn('demo');
+      if (window.OfficeScene) {
+        setTimeout(function () { window.OfficeScene.work('muse', 2600); }, 900);
+      }
+    } else {
+      setConn('connecting');
+      fetchInitial()
+        .then(function () {
+          setConn('live');
+          connectRealtime();
+        })
+        .catch(function (err) {
+          console.warn('[init]', err);
+          setConn('error');
+          toast('Supabase에 연결하지 못했어요 · config.js의 URL과 키를 확인해 주세요');
+        });
     }
+  }
+
+  /* 입장 비밀번호를 통과하기 전에는 대화를 불러오지 않습니다. */
+  if (window.PickleLock && !window.PickleLock.isUnlocked()) {
+    window.PickleLock.onUnlocked(boot);
   } else {
-    setConn('connecting');
-    fetchInitial()
-      .then(function () {
-        setConn('live');
-        connectRealtime();
-      })
-      .catch(function (err) {
-        console.warn('[init]', err);
-        setConn('error');
-        toast('Supabase에 연결하지 못했어요 · config.js의 URL과 키를 확인해 주세요');
-      });
+    boot();
   }
 })();

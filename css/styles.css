@@ -675,6 +675,223 @@ button { font: inherit; color: inherit; }
   .stage__label { font-size: 9.5px; }
 }
 
+/* ───────────────────────── 잠금(입장 PIN) ───────────────────────── */
+
+html.is-locked body { overflow: hidden; }
+html.is-locked .app { display: none; }
+
+.lock {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 22px 18px max(22px, env(safe-area-inset-bottom));
+  background:
+    radial-gradient(900px 540px at 12% -10%, #E4F7F5 0%, rgba(228, 247, 245, 0) 62%),
+    radial-gradient(840px 540px at 92% 2%, #EFEBFE 0%, rgba(239, 235, 254, 0) 60%),
+    var(--bg);
+  overflow-y: auto;
+  transition: opacity .3s ease, visibility .3s ease;
+}
+
+html:not(.is-locked) .lock,
+.lock.is-out {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.lock__card {
+  width: min(100%, 336px);
+  margin: auto;
+  padding: 26px 20px 18px;
+  border: 1px solid rgba(231, 234, 241, .95);
+  border-radius: 26px;
+  background: #fff;
+  box-shadow: var(--shadow-lg);
+  text-align: center;
+  animation: lockIn .36s cubic-bezier(.2, .9, .25, 1) both;
+}
+
+@keyframes lockIn {
+  from { opacity: 0; transform: translateY(10px) scale(.985); }
+  to { opacity: 1; transform: none; }
+}
+
+.lock__mark {
+  position: relative;
+  width: 58px;
+  height: 58px;
+  margin: 0 auto 15px;
+  display: grid;
+  place-items: center;
+  border-radius: 19px;
+  background: linear-gradient(160deg, #2AC6BC, #149A93);
+  box-shadow: 0 10px 22px rgba(20, 154, 147, .26), inset 0 1px 0 rgba(255, 255, 255, .45);
+}
+
+.lock__mark svg { display: block; }
+
+.lock__lock-icon {
+  position: absolute;
+  right: -8px;
+  bottom: -8px;
+  width: 27px;
+  height: 27px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line-soft);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--mint-deep);
+  box-shadow: 0 3px 10px rgba(18, 28, 48, .16);
+}
+
+.lock__title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -.02em;
+}
+
+.lock__desc {
+  margin: 5px 0 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--ink-3);
+}
+
+.lock__dots {
+  display: flex;
+  justify-content: center;
+  gap: 11px;
+  margin: 19px 0 0;
+}
+
+.lock__dot {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #EDF1F6;
+  box-shadow: inset 0 0 0 1px #DDE3EC;
+  transition: background .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+
+.lock__dot.is-on {
+  background: linear-gradient(155deg, #2AC6BC, #149A93);
+  box-shadow: 0 3px 9px rgba(20, 154, 147, .32);
+  transform: scale(1.06);
+}
+
+.lock__msg {
+  min-height: 17px;
+  margin: 9px 0 0;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  color: var(--ink-3);
+}
+
+.lock__msg[data-tone="error"] { color: #C0453F; }
+.lock__msg[data-tone="muted"] { color: var(--ink-3); font-weight: 600; }
+
+.lock__pad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.lock__key {
+  height: 51px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: #F7F9FC;
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  transition: background .14s ease, border-color .14s ease, color .14s ease, transform .1s ease;
+}
+
+.lock__key:hover { background: #fff; border-color: #C6EBE7; color: var(--mint-deep); }
+.lock__key:active { transform: scale(.96); background: var(--mint-soft); }
+.lock__key:focus-visible { outline: 2px solid rgba(32, 178, 170, .55); outline-offset: 2px; }
+
+.lock__key--fn {
+  background: #F1F4F8;
+  color: var(--ink-2);
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.lock__key--fn:hover { color: var(--ink); border-color: var(--line); background: #fff; }
+
+.lock__foot {
+  margin: 15px 0 0;
+  font-size: 10px;
+  line-height: 1.55;
+  color: var(--ink-3);
+  letter-spacing: -.01em;
+}
+
+.lock__foot b { color: var(--ink-2); }
+
+.lock__card.is-shake { animation: lockShake .34s ease; }
+
+@keyframes lockShake {
+  0%, 100% { transform: none; }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(3px); }
+}
+
+@media (max-height: 560px) {
+  .lock__mark { width: 48px; height: 48px; margin-bottom: 10px; }
+  .lock__dots { margin-top: 13px; }
+  .lock__key { height: 44px; }
+  .lock__foot { display: none; }
+}
+
+/* 잠금 버튼 */
+.chat__tools {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.lockbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink-2);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease, border-color .15s ease;
+}
+
+.lockbtn svg { display: block; }
+.lockbtn:hover { background: #F1F4F8; color: var(--ink); border-color: #DDE3EC; }
+.lockbtn:active { transform: scale(.97); }
+.lockbtn:focus-visible { outline: 2px solid rgba(32, 178, 170, .55); outline-offset: 2px; }
+
+@media (max-width: 380px) {
+  .lockbtn span { display: none; }
+  .lockbtn { padding: 5px 7px; }
+}
+
 /* ───────────────────────── 모션 최소화 ───────────────────────── */
 
 @media (prefers-reduced-motion: reduce) {
