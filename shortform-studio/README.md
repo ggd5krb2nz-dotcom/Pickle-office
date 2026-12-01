@@ -12,6 +12,8 @@
   (연결된 GitHub 앱에 저장소 생성 권한이 없어 새 저장소를 만들 수 없었습니다). 따로 `shortform-studio` 저장소로 옮기고 싶다면
   새 Public 저장소를 만든 뒤 https://github.com/apps/pickle/installations/new 에서 그 저장소를 추가하고 이 폴더를 그대로 옮기면 됩니다.
 
+![숏폼레시피 스튜디오 미리보기](docs/preview-studio.png)
+
 ## 1. 처음 한 번만 — Supabase 설정
 
 합동 비서실과 **같은 Supabase 프로젝트**(`ehhuplgtmjhqlzqbjput`)를 씁니다. 테이블만 추가하면 됩니다.
