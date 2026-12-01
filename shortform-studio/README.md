@@ -194,9 +194,12 @@ js/config.js                       Supabase URL · publishable 키 · 테이블 
 js/auth.js                         Supabase Auth 로그인 게이트 (signInWithPassword · getSession · signOut)
 js/app.js                          홈 · 14단계 위자드 · 상세 3탭 뷰어 · 복사 · Realtime
 js/sample-plan.js                  [샘플] 기획안 (plan JSON 표준 예시)
-js/landing-samples.js              랜딩페이지 레퍼런스 시안 4종 (DB 저장 없음)
-js/landing-render.js               랜딩페이지 생성기 (미리보기·공개 페이지·HTML 다운로드가 같이 씀)
+js/landing-samples.js              랜딩페이지 레퍼런스 시안 12종 (DB 저장 없음)
+js/landing-render.js               랜딩페이지 생성기 (테마 12종 · 미리보기·공개 페이지·HTML 다운로드가 같이 씀)
 js/landing.js                      랜딩페이지 만들기 화면 (9단계 위자드 · 미리보기 · 고치기 · 공개)
+js/reel-refs.js                    🔥 터진 릴스 레퍼런스 데이터 (4단계 구조 · 15개)
+js/reel-library.js                 🔥 터진 릴스 레퍼런스 화면 (검색 · 업종 칩 · 상세 · 위자드 연결)
+css/reels.css                      레퍼런스 카드(9:16) · 상세 모달 스타일
 css/landing.css                    랜딩페이지 화면 스타일 (손님용 페이지 스타일은 landing-render.js 안에)
 lp.html                            독립 공개 페이지 (로그인 없이 — lp.html?id=… / lp.html?sample=pilates)
 js/vendor/supabase-2.58.0.min.js   supabase-js v2 UMD 빌드 (MIT, 런타임 CDN 의존 없음)
@@ -232,16 +235,26 @@ supabase_lp_setup.sql              landing_pages 테이블 · RLS(authenticated 
 | 공개 | `공개하기` → `status: 'published'`. `lp.html?id=<uuid>` 주소가 생기고 **로그인 없이** 열립니다 |
 | 내려받기 | `HTML 다운로드` — 스타일까지 들어 있는 한 장짜리 파일 (다른 호스팅에도 그대로 올릴 수 있음) |
 
-### 6-2. 레퍼런스 시안 4종 (로그인 없이 미리보기)
-| 키 | 이름 | 톤 | 업종 |
+### 6-2. 레퍼런스 시안 12종 (로그인 없이 미리보기)
+| 키 | 이름 | 톤(구성) | 업종 |
 | --- | --- | --- | --- |
-| `pilates` | 숨 필라테스 | 크림 내추럴 | 운동·스튜디오 |
-| `nail` | 손끝 네일 | 로지 뷰티 | 뷰티·네일 |
-| `laundry` | 새하얀 세탁 | 클린 블루 | 청소·이사·생활 |
-| `frame09` | FRAME/09 스튜디오 | 모던 다크 | 사진관·스튜디오 |
+| `pilates` | 숨 필라테스 | 크림 내추럴 (editorial) | 운동·스튜디오 |
+| `nail` | 손끝 네일 | 로지 뷰티 (editorial) | 뷰티·네일 |
+| `laundry` | 새하얀 세탁 | 클린 블루 (plain) | 청소·이사·생활 |
+| `frame09` | FRAME/09 스튜디오 | 모던 다크 (studio) | 사진관·웨딩 |
+| `cafe` | 온기 로스터리 | 웜 에스프레소 (banner) | 식당·카페 |
+| `interior` | 선과 면 인테리어 | 스톤 그레이 (architect) | 인테리어·시공 |
+| `clinic` | 바른결 한의원 | 세이지 민트 (clinical) | 병원·의원 |
+| `lawyer` | 윤슬 법률사무소 | 네이비 & 골드 (firm) | 전문직·상담 |
+| `exportcar` | 수출카 다이렉트 | 테크 블루 다크 (tech) | 자동차·수출 |
+| `flower` | 아틀리에 블룸 | 소프트 피치 (botanical) | 꽃집·플라워 |
+| `stay` | 윤슬 스테이 | 내추럴 샌드 (still) | 펜션·숙소 |
+| `academy` | 숏폼레시피 아카데미 | 바이올렛 에이전시 (agency) | 교육·클래스 |
 
+- 테마는 **색만 다른 게 아니라 구성(layout)이 다릅니다** — 배너형 히어로, 격자형 특징, 카드형 섹션,
+  숫자 밴드(stats), 모서리·타이포·메뉴 표현이 테마마다 달라요.
 - 앱 안: 왼쪽 **🌐 랜딩페이지 만들기 → 레퍼런스 시안**
-- 공개 주소: `lp.html?sample=pilates` / `?sample=nail` / `?sample=laundry` / `?sample=frame09`
+- 공개 주소: `lp.html?sample=cafe` 처럼 키를 바꿔 열면 됩니다.
 - `이 톤으로 시작`을 누르면 그 시안의 색·업종이 위자드에 미리 선택됩니다.
 
 ### 6-3. Supabase 설정 (한 번만)
@@ -290,3 +303,41 @@ set page_data = $json$ { "version": 1, "name": "…", "tagline": "…", "theme":
 where id = '페이지-uuid';
 ```
 공개 중인 페이지를 고칠 때는 `status = 'published'`를 그대로 두고 `page_data`만 바꾸면 됩니다.
+
+---
+
+## 7. 🔥 터진 릴스 레퍼런스 (2026-12-02)
+
+사이드바 **🔥 터진 릴스 레퍼런스** — 잘 터진 릴스의 구조를 **4단계**로 뜯어 둔 큐레이션 라이브러리입니다.
+
+| 기능 | 내용 |
+| --- | --- |
+| 검색 | 캡션·자막·장면·대사·훅·적용 팁까지 한 번에 검색 (`견적`, `리무빙`, `3가지` 등) |
+| 업종 칩 | 전체 · 외식·카페 · 뷰티 · 식품·커머스 · 의료·병원 · 인테리어·시공 · 전문직·상담 · 자동차·수출 · 꽃집·플라워 · 운동·생활 · 교육·클래스 |
+| 카드 | 세로 **9:16** · TOP 배지 · 조회수(확인된 것만) · 첫 줄 후킹 문구 · 장면 수/길이/형식 · 4단계 뼈대 |
+| 상세 | `01 후킹 → 02 문제/공감 → 03 해결/증거 → 04 CTA` · 단계별 실제 대사와 왜 먹혔는지 · 핵심 대사 · 내 업종 적용 팁 |
+| 연결 | **`이 구조로 기획안 만들기 →`** → 14단계 기획 위자드에 주제·형식·길이·훅 스타일·레퍼런스가 자동으로 채워집니다 |
+
+- 기본 내장 **15개** — 윤영 님이 보내주신 사례 3개(`꽃다발 꽃 이름부터 고르지 마세요`,
+  `찝찝남 쿠팡 가성비 간식 TOP3`(조회 57만), `아들어디가 2,500원 밀키트`)와 업종별 패턴 분석 12개.
+- 인스타 자동 크롤링이 아니라 **피클이 분석해 채우는 라이브러리**입니다(정적 사이트 한계).
+  그래서 상단에 **`+ 새 레퍼런스 분석 요청하기`** 버튼이 있고, 누르면 "피클 채팅방에 릴스 링크나
+  캡처를 보내주시면 4단계로 뜯어 추가해 드려요" 안내가 뜹니다.
+- 새 레퍼런스는 `js/reel-refs.js`의 `refs` 배열에 같은 모양으로 추가하면 바로 목록에 나타납니다.
+
+```js
+{
+  id: 'flower-name', title: '…', cat: '꽃집·플라워',
+  hook: '첫 줄 문구\n(줄바꿈 그대로)', views: '57만' /* 모르면 '' */, top: true,
+  len: '26초', scenes: 4, fmt: '꿀팁', tone: '손해형', src: '윤영 님 캡처 사례',
+  tags: ['검색어'], 
+  steps: [{ k: '01', name: '후킹', line: '실제 대사', why: '왜 먹혔는지' }, … 4개],
+  lines: ['핵심 대사'],
+  tip: '내 업종에 적용한다면 …',
+  plan: { topic: '…', format: '꿀팁', length: '30초', hook: '손해형' }
+}
+```
+
+- `page_data`에 새로 쓸 수 있는 키: `stats: [{ v: '24평', k: '기본 시공 기준' }]`(상단 숫자 밴드),
+  `menu_title: '시공 항목과 기준 금액'`(메뉴 섹션 제목). 테마 목록은 `cafe · interior · clinic ·
+  lawyer · exportcar · flower · stay · academy`가 추가되었습니다.

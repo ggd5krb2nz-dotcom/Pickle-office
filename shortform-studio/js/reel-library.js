@@ -63,7 +63,7 @@ window.ReelLibrary = (function () {
           '<span class="rref-views">' + (r.views ? '조회 ' + esc(r.views) : '패턴 분석') + '</span>' +
         '</span>' +
         '<span class="rref-hook">' + nl2br(r.hook) + '</span>' +
-        '<span class="rref-thumb__foot"><span>' + esc(r.scenes) + '장면 · ' + esc(r.len) + '</span><span class="rref-play" aria-hidden="true">▶</span></span>' +
+        '<span class="rref-thumb__foot"><span>' + esc(r.scenes) + '장면 · ' + esc(r.len) + ' · ' + esc(r.fmt) + '</span><span class="rref-play" aria-hidden="true">▶</span></span>' +
       '</span>' +
       '<span class="rref-body">' +
         '<span class="rref-cat">' + esc(r.cat) + '</span>' +

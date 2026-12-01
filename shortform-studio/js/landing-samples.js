@@ -17,6 +17,7 @@ window.LP_SAMPLES = {
       eyebrow: '울산 삼산동 · 소수정예 필라테스',
       tagline: '한 명씩 봐 주는 필라테스,\n몸이 먼저 편해집니다',
       theme: 'cream',
+      menu_title: '수업 안내',
       hero_image: '',
       story: {
         title: '우리가 이렇게 하는 이유',
@@ -58,6 +59,7 @@ window.LP_SAMPLES = {
       eyebrow: '울산 달동 · 1:1 프라이빗 네일',
       tagline: '손끝 하나만 봐 드리는\n예약제 네일 스튜디오',
       theme: 'rose',
+      menu_title: '시술 메뉴',
       hero_image: '',
       story: {
         title: '한 번에 한 분만',
@@ -99,6 +101,7 @@ window.LP_SAMPLES = {
       eyebrow: '울산 전지역 · 문 앞 픽업·배송',
       tagline: '이불도 운동화도,\n문 앞에서 맡고 문 앞에서 받으세요',
       theme: 'clean',
+      menu_title: '서비스 요금',
       hero_image: '',
       story: {
         title: '맡기고 싶은데 들고 나가기 번거로우셨죠',
@@ -140,6 +143,7 @@ window.LP_SAMPLES = {
       eyebrow: '울산 성남동 · 인물 사진 스튜디오',
       tagline: '얼굴을 바꾸지 않고,\n빛과 표정만 남깁니다',
       theme: 'dark',
+      menu_title: '촬영 상품',
       hero_image: '',
       story: {
         title: '보정은 적게, 조명은 오래',
@@ -182,6 +186,7 @@ window.LP_SAMPLES = {
       eyebrow: '울산 태화동 · 직접 볶는 스페셜티',
       tagline: '커피는 볶은 날로부터\n2주 안에 마시는 게 제일 좋아요',
       theme: 'cafe',
+      menu_title: '메뉴와 가격',
       hero_image: '',
       story: {
         title: '매주 화요일에 굽습니다',
@@ -229,6 +234,7 @@ window.LP_SAMPLES = {
       eyebrow: '울산 구영리 · 도배·장판·부분 시공',
       tagline: '견적서에 없던 금액은\n마지막 날에도 없습니다',
       theme: 'interior',
+      menu_title: '시공 항목과 기준 금액',
       hero_image: '',
       story: {
         title: '우리가 이렇게 하는 이유',
@@ -276,6 +282,7 @@ window.LP_SAMPLES = {
       eyebrow: '울산 달동 · 추나·침 치료',
       tagline: '아픈 곳만 보지 않고,\n왜 아픈지를 같이 봅니다',
       theme: 'clinic',
+      menu_title: '진료 항목',
       hero_image: '',
       story: {
         title: '첫 진료에 20분을 씁니다',
@@ -318,6 +325,7 @@ window.LP_SAMPLES = {
       eyebrow: '울산 법조타운 · 이혼·상속·형사',
       tagline: '상담실 문을 나설 때쯤엔\n다음 절차가 보이게',
       theme: 'lawyer',
+      menu_title: '상담·수임 항목',
       hero_image: '',
       story: {
         title: '먼저 듣고, 그다음에 말합니다',
@@ -360,6 +368,7 @@ window.LP_SAMPLES = {
       eyebrow: '중고차 수출 · 말소·선적·통관 대행',
       tagline: '차 한 대부터,\n말소·선적·통관까지 한 번에',
       theme: 'exportcar',
+      menu_title: '대행 항목과 금액',
       hero_image: '',
       story: {
         title: '서류에서 막히지 않게',
@@ -408,6 +417,7 @@ window.LP_SAMPLES = {
       eyebrow: '울산 삼산동 · 꽃다발·꽃바구니',
       tagline: '꽃 이름부터 고르지 않아도\n괜찮아요',
       theme: 'flower',
+      menu_title: '꽃다발·꽃바구니',
       hero_image: '',
       story: {
         title: '받는 분 이야기부터 듣습니다',
@@ -450,6 +460,7 @@ window.LP_SAMPLES = {
       eyebrow: '울산 울주 · 독채 스테이',
       tagline: '아무것도 안 해도 되는\n하루를 빌려 드립니다',
       theme: 'stay',
+      menu_title: '요금 안내',
       hero_image: '',
       story: {
         title: '한 팀만 받는 집',
@@ -492,6 +503,7 @@ window.LP_SAMPLES = {
       eyebrow: '숏폼레시피 · 3주 완성 클래스',
       tagline: '릴스 한 편을 처음부터 끝까지\n혼자 만들 수 있게',
       theme: 'academy',
+      menu_title: '과정과 수강료',
       hero_image: '',
       story: {
         title: '촬영보다 기획이 오래 걸립니다',

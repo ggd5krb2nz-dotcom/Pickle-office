@@ -124,6 +124,27 @@ window.LPRender = (function () {
 
   var CTA_TYPES = ['예약하기', '문의하기', '구매하기', '찾아오기'];
 
+  /* 업종별 '메뉴' 섹션 제목 */
+  var MENU_TITLES = {
+    '식당·카페': '대표 메뉴와 가격',
+    '뷰티·네일': '시술 메뉴',
+    '병원·의원': '진료 항목',
+    '쇼핑몰·제품': '상품과 가격',
+    '교육·클래스': '과정과 수강료',
+    '전문직·상담': '상담·수임 항목',
+    '운동·스튜디오': '수업 안내',
+    '영상·숏폼 제작': '작업 항목과 가격',
+    '펜션·숙소': '요금 안내',
+    '꽃집·플라워': '꽃다발·꽃바구니',
+    '인테리어·시공': '시공 항목과 기준 금액',
+    '자동차·정비': '정비 항목',
+    '자동차·수출': '대행 항목과 금액',
+    '청소·이사·생활': '서비스 요금',
+    '반려동물': '이용 요금',
+    '사진관·웨딩': '촬영 상품',
+    '여행·체험': '체험 프로그램'
+  };
+
   function S(v) { return v == null ? '' : String(v); }
   function esc(v) {
     return S(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -190,6 +211,7 @@ window.LPRender = (function () {
         return { name: S(m.name || m.item).trim(), price: S(m.price).trim(), note: S(m.note).trim() };
       }).filter(function (m) { return m.name || m.price; }).slice(0, 6),
       menu_note: S(d.menu_note).trim(),
+      menu_title: S(d.menu_title).trim() || '대표 메뉴와 가격',
       quote: { text: S(O(d.quote).text).trim(), from: S(O(d.quote).from).trim() },
       stats: A(d.stats).map(function (s) {
         s = O(s);
@@ -553,7 +575,7 @@ window.LPRender = (function () {
 
     /* menu */
     if (p.menu.length || p.menu_note) {
-      h.push('<section class="lp-sec"><p class="lp-kicker">Menu</p><h2 class="lp-h2">대표 메뉴와 가격</h2><div class="lp-menu">' +
+      h.push('<section class="lp-sec"><p class="lp-kicker">Menu</p><h2 class="lp-h2">' + esc(p.menu_title) + '</h2><div class="lp-menu">' +
         p.menu.map(function (m) {
           return '<div class="lp-menu-row"><p class="lp-menu-name">' + nl2br(m.name) + '</p>' +
             '<p class="lp-menu-price">' + (m.price ? esc(m.price) : '문의') + '</p>' +
@@ -572,7 +594,8 @@ window.LPRender = (function () {
     }
 
     /* info */
-    h.push('<section class="lp-sec" id="info"><p class="lp-kicker">Info</p><h2 class="lp-h2">오시는 길과 시간</h2><div class="lp-info">');
+    var infoTitle = (p.place.online_only && !p.place.address) ? '이용 안내' : '오시는 길과 시간';
+    h.push('<section class="lp-sec" id="info"><p class="lp-kicker">Info</p><h2 class="lp-h2">' + infoTitle + '</h2><div class="lp-info">');
     if (p.place.online_only) {
       h.push('<div class="lp-info-row"><span class="lp-info-ic">' + icon('pin') + '</span><div><p class="lp-info-k">영업 방식</p>' +
         '<p class="lp-info-v">온라인으로만 운영합니다</p><p class="lp-info-n">주문·문의는 아래 연락처로 주세요.</p></div></div>');
@@ -672,6 +695,7 @@ window.LPRender = (function () {
       features: (preset ? preset.features : []).slice(0, 3),
       menu: menu.slice(0, 4),
       menu_note: b.price_on_request ? '가격은 상담 후에 알려 드려요' : '',
+      menu_title: MENU_TITLES[S(b.category).trim()] || '대표 메뉴와 가격',
       quote: b.no_quote ? { text: '', from: '' } : { text: S(b.quote).trim(), from: S(b.quote_from).trim() },
       cta: { label: ctaType, href: ctaValue, kind: kind },
       place: {
