@@ -678,7 +678,13 @@ button { font: inherit; color: inherit; }
 /* ───────────────────────── 잠금(입장 PIN) ───────────────────────── */
 
 html.is-locked body { overflow: hidden; }
-html.is-locked .app { display: none; }
+
+/* 잠금 중에는 화면을 가리되 레이아웃은 유지합니다.
+   (display:none 으로 두면 무대 크기가 0이 되어 픽셀 사무실이 그려지지 않습니다) */
+html.is-locked .app {
+  visibility: hidden;
+  pointer-events: none;
+}
 
 .lock {
   position: fixed;
