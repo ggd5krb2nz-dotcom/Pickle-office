@@ -4,8 +4,8 @@
    · 질문 9개 → 가게 소개 페이지 한 장(초안) → 고치기 → 공개
    · 저장: Supabase public.landing_pages (status requested/completed/published)
            테이블이 아직 없으면 이 브라우저(localStorage)에만 보관합니다.
-   · 공개 주소: lp.html?id=<uuid>  (로그인 없이 열리는 손님용 페이지)
-   · 레퍼런스 시안 12종은 lp.html?sample=pilates 처럼 로그인 없이도 열립니다.
+   · 내부 링크: lp.html?id=<uuid>  (로그인한 계정에서만 열리는 미리보기)
+   · 레퍼런스 시안 12종도 lp.html?sample=pilates 처럼 로그인 후에만 열립니다.
    ───────────────────────────────────────────────────────────── */
 (function () {
   'use strict';
@@ -342,7 +342,7 @@
     '</section>';
 
     if (st.tableMissing) {
-      h += '<div class="notice" style="margin-top:16px"><span>저장소(<b>landing_pages</b>)가 아직 없어서 지금 만드는 페이지는 <b>이 브라우저에만</b> 저장됩니다. Supabase SQL Editor에서 <b>supabase_lp_setup.sql</b>을 한 번 실행하면 서버에 쌓이고 공개 링크도 열립니다.</span></div>';
+      h += '<div class="notice" style="margin-top:16px"><span>저장소(<b>landing_pages</b>)가 아직 없어서 지금 만드는 페이지는 <b>이 브라우저에만</b> 저장됩니다. Supabase SQL Editor에서 <b>supabase_lp_setup.sql</b>을 한 번 실행하면 서버에 쌓이고 내부 링크도 열립니다.</span></div>';
     } else if (st.listError) {
       h += '<div class="notice" style="margin-top:16px"><span>' + esc(st.listError) + '</span></div>';
     }
@@ -392,7 +392,7 @@
     var thumb = S(p.title || '?').replace(/\[|\]/g, '').trim().slice(0, 1);
     var meta = ['<span class="pill ' + m.cls + '">' + m.label + '</span>'];
     if (p.created_at) meta.push('<span>' + fmtDay(p.created_at) + ' 만듦</span>');
-    if (p.status === 'published') meta.push('<span>손님에게 공개 중</span>');
+    if (p.status === 'published') meta.push('<span>내부 링크 켜짐</span>');
     if (p.local) meta.push('<span class="pill pill--line">이 브라우저</span>');
     return '<button class="plan-item" data-lp="open-project" data-id="' + esc(p.id) + '">' +
       '<span class="plan-item__thumb">' + esc(thumb) + '</span>' +
@@ -454,7 +454,7 @@
           '<div class="sflp-sample__actions">' +
             '<button class="btn btn--soft btn--sm" data-lp="open-sample" data-key="' + esc(k) + '">미리보기</button>' +
             '<button class="btn btn--line btn--sm" data-lp="start-from-sample" data-key="' + esc(k) + '">이 톤으로 시작</button>' +
-            '<a class="btn btn--ghost btn--sm" href="' + esc(sampleUrl(k)) + '" target="_blank" rel="noopener">공개 페이지 ↗</a>' +
+            '<a class="btn btn--ghost btn--sm" href="' + esc(sampleUrl(k)) + '" target="_blank" rel="noopener">시안 열기 ↗</a>' +
           '</div>' +
         '</div>' +
       '</article>';
@@ -476,7 +476,7 @@
     h += previewBody(s.page);
     h += '<div class="sflp-actions2">' +
       '<button class="btn btn--primary" data-lp="start-from-sample" data-key="' + esc(st.sampleKey) + '">이 톤으로 내 페이지 만들기</button>' +
-      '<a class="btn btn--line" href="' + esc(sampleUrl(st.sampleKey)) + '" target="_blank" rel="noopener">로그인 없이 열리는 공개 페이지 ↗</a>' +
+      '<a class="btn btn--line" href="' + esc(sampleUrl(st.sampleKey)) + '" target="_blank" rel="noopener">시안 미리보기 열기 ↗</a>' +
     '</div></div>';
     mainEl.innerHTML = h;
   }
@@ -536,7 +536,7 @@
   function answers() { return st.wizard.answers; }
 
   function stageBar(activeIdx) {
-    var items = ['질문', '만들기', '고치기', '공개'];
+    var items = ['질문', '만들기', '고치기', '링크'];
     return '<div class="sflp-stages sflp-stages--wiz">' + items.map(function (t, i) {
       return '<span class="sflp-stage' + (i === activeIdx ? ' is-on' : '') + '"><i>' + (i + 1) + '</i>' + t + '</span>';
     }).join('') + '</div>';
@@ -690,7 +690,7 @@
         '<label class="field"><span class="field__label">페이지 제목 (내 프로젝트에 이 이름으로 쌓여요)</span>' +
         '<input class="input" data-lp-field="__title" type="text" value="' + esc(st.wizard.title || wizardTitle()) + '" placeholder="페이지 제목" /></label></div>' +
         '<div class="review">' + rows + '</div>' +
-        '<p class="hint" style="margin-top:12px">요청을 누르면 이 브라우저 목록에 저장되고 <b>미리보기 · 고치기 · 공개</b>가 바로 열립니다. 피클이 다듬은 완성본이 도착하면 새로고침할 때 반영돼요.</p>';
+        '<p class="hint" style="margin-top:12px">요청을 누르면 이 브라우저 목록에 저장되고 <b>미리보기 · 고치기 · 링크</b>가 바로 열립니다. 피클이 다듬은 완성본이 도착하면 새로고침할 때 반영돼요.</p>';
     }
     return '';
   }
@@ -870,7 +870,7 @@
     window.scrollTo({ top: 0 });
     toast(res.local
       ? '이 브라우저에 저장했어요 · 미리보기로 바로 확인하세요'
-      : '요청을 접수했어요 · 미리보기에서 바로 고치고 공개할 수 있어요', { ms: 5200 });
+      : '요청을 접수했어요 · 미리보기에서 바로 고치고 링크를 켤 수 있어요', { ms: 5200 });
     if (!res.local && !st.tableMissing) loadProjects();
   }
 
@@ -1281,24 +1281,26 @@
     /* #landing … 주소로 들어왔을 때 그 화면을 그대로 복원합니다. */
     openFromHash: function (hash) {
       var raw = S(hash || location.hash).replace(/^#/, '');
-      var p = raw.split('/');
-      if (p[0] !== 'landing') return false;
+      var m = raw.match(/^landing(?:-(refs|saved|new|page))?(?:\/(.*))?$/);
+      if (!m) return false;
+      var kind = m[1] || '';
+      var rest = m[2] ? m[2].split('/') : [];
       st.active = true;
-      if (p[1] === 'refs') {
-        if (p[2]) { st.sampleKey = decodeURIComponent(p[2]); st.view = 'sample'; st.device = 'pc'; }
+      if (kind === 'refs') {
+        if (rest[0]) { st.sampleKey = decodeURIComponent(rest[0]); st.view = 'sample'; st.device = 'pc'; }
         else st.view = 'samples';
-      } else if (p[1] === 'saved') {
+      } else if (kind === 'saved') {
         st.view = 'projects';
-      } else if (p[1] === 'new') {
+      } else if (kind === 'new') {
         if (st.view !== 'wizard') {
           st.wizard = { step: 0, answers: {}, title: '', fromSample: '' };
           st.busy = false;
         }
         st.view = 'wizard';
-        var n = parseInt(p[2], 10);
+        var n = parseInt(rest[0], 10);
         if (!isNaN(n)) st.wizard.step = Math.max(0, Math.min(STEPS.length - 1, n));
-      } else if (p[1] === 'page' && p[2]) {
-        openProjectById(decodeURIComponent(p[2]), p[3]);
+      } else if (kind === 'page' && rest[0]) {
+        openProjectById(decodeURIComponent(rest[0]), rest[1]);
         return true;
       } else {
         st.view = 'home';

@@ -411,7 +411,8 @@
     if (!state.session) return;
     var raw = S(location.hash).replace(/^#/, '');
     var p = raw ? raw.split('/') : [];
-    if (p[0] !== 'landing' && window.Landing) window.Landing.close();
+    var isLanding = /^landing(?:-|$)/.test(raw);
+    if (!isLanding && window.Landing) window.Landing.close();
     hashLock = true;
     try {
       if (!raw || p[0] === 'home') {
@@ -434,8 +435,9 @@
         if (window.ReelLibrary) window.ReelLibrary.render(); else renderHome();
       } else if (p[0] === 'plan' && p[1]) {
         openPlanById(decodeURIComponent(p[1]));
-      } else if (p[0] === 'landing') {
-        state.view = 'landing'; setNav('lp');
+      } else if (isLanding) {
+        state.view = 'landing';
+        setNav(raw.indexOf('landing-refs') === 0 ? 'lp-samples' : (raw.indexOf('landing-saved') === 0 ? 'lp-projects' : 'lp'));
         if (window.Landing) window.Landing.openFromHash(location.hash);
       } else {
         state.view = 'home'; setNav('home'); render();
