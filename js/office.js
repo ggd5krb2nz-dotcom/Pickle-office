@@ -777,15 +777,25 @@
   }
 
   var last = 0;
+  var loopWarned = false;
   function loop(now) {
-    if (now - last > 1000 / 30) {
-      last = now;
-      var t = now / 1000;
-      tickStatus(t);
-      scene(t);
-      view.imageSmoothingEnabled = false;
-      view.clearRect(0, 0, canvas.width, canvas.height);
-      view.drawImage(buf, 0, 0, canvas.width, canvas.height);
+    /* 한 번 그리기가 실패해도(예: 잠금 화면에서 무대 크기가 0일 때)
+       애니메이션 루프가 멈추지 않도록 항상 다음 프레임을 예약합니다. */
+    try {
+      if (now - last > 1000 / 30 && canvas.width > 1 && canvas.height > 1) {
+        last = now;
+        var t = now / 1000;
+        tickStatus(t);
+        scene(t);
+        view.imageSmoothingEnabled = false;
+        view.clearRect(0, 0, canvas.width, canvas.height);
+        view.drawImage(buf, 0, 0, canvas.width, canvas.height);
+      }
+    } catch (e) {
+      if (!loopWarned) {
+        loopWarned = true;
+        console.warn('[office]', e);
+      }
     }
     requestAnimationFrame(loop);
   }
