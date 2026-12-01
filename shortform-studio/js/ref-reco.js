@@ -185,8 +185,6 @@ window.RefReco = (function () {
   var RELATED = {
     '전문직·상담': ['의료·병원'],
     '의료·병원': ['전문직·상담'],
-    '인테리어·시공': ['자동차·수출'],
-    '자동차·수출': ['인테리어·시공'],
     '뷰티': ['운동·생활'],
     '운동·생활': ['뷰티']
   };
@@ -257,7 +255,8 @@ window.RefReco = (function () {
       }
     }
     if (m.ease === '쉬움') s += 3;
-    if (!reasons.length && m.why) reasons.push(m.why);
+    if (m.why && reasons.indexOf(m.why) < 0) reasons.push(m.why);
+    if (!reasons.length) reasons.push('비슷한 업종의 구조라 참고하기 좋아요');
     return { ref: ref, score: s, reasons: reasons.slice(0, 3) };
   }
 
