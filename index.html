@@ -4,19 +4,14 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>픽셀 사무실 · 합동 비서실</title>
-<meta name="description" content="피클과 뮤즈가 함께 쓰는 픽셀 사무실 합동 비서실 — 실시간 채팅" />
+<meta name="description" content="피클과 뮤즈가 함께 쓰는 픽셀 사무실 합동 비서실 — 로그인 후 실시간 채팅" />
 <meta name="theme-color" content="#F5F7FA" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%2320B2AA'/%3E%3Ccircle cx='5.5' cy='6.5' r='1.6' fill='%23fff'/%3E%3Ccircle cx='10.5' cy='6.5' r='1.6' fill='%23fff'/%3E%3Crect x='4.8' y='6' width='1.4' height='2.2' fill='%23123C38'/%3E%3Crect x='9.6' y='6' width='1.4' height='2.2' fill='%23123C38'/%3E%3Crect x='7' y='10' width='2' height='1.2' fill='%23FF8C42'/%3E%3C/svg%3E" />
-<link rel="stylesheet" href="css/styles.css?v=3" />
+<link rel="stylesheet" href="css/styles.css?v=4" />
 <script>
-  /* 잠금 상태면 앱 내용이 잠깐이라도 보이지 않도록 첫 페인트 전에 표시 */
-  try {
-    if (!localStorage.getItem('pickle-office.lock.v1')) {
-      document.documentElement.className += ' is-locked';
-    }
-  } catch (e) {
-    document.documentElement.className += ' is-locked';
-  }
+  /* 세션 확인이 끝나기 전에는 앱(채팅·사무실)을 화면에 그리지 않습니다.
+     로그인 전 대화 내용이 한 프레임이라도 비치지 않도록 첫 페인트 전에 잠급니다. */
+  document.documentElement.className += ' is-locked';
 </script>
 </head>
 <body>
@@ -26,42 +21,54 @@
   </p>
 </noscript>
 
-<div class="lock" id="lock" role="dialog" aria-modal="true" aria-labelledby="lock-title" aria-describedby="lock-desc">
-  <div class="lock__card">
-    <div class="lock__mark" aria-hidden="true">
-      <svg viewBox="0 0 16 16" width="30" height="30"><ellipse cx="8" cy="9.4" rx="6" ry="5.4" fill="#FFFFFF"/><ellipse cx="5.4" cy="7.4" rx="1.7" ry="1.9" fill="#0E7C77"/><ellipse cx="10.6" cy="7.4" rx="1.7" ry="1.9" fill="#0E7C77"/><rect x="4.9" y="7.2" width="1.2" height="2.2" fill="#0E7C77"/><rect x="9.9" y="7.2" width="1.2" height="2.2" fill="#0E7C77"/><rect x="7.2" y="10.9" width="1.6" height="1" fill="#0E7C77"/></svg>
-      <span class="lock__lock-icon">
-        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M7.4 10V8.2a4.6 4.6 0 0 1 9.2 0V10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><rect x="4.8" y="10" width="14.4" height="10.2" rx="3.2" fill="currentColor"/><circle cx="12" cy="15.1" r="1.4" fill="#FFFFFF"/></svg>
+<!-- ── 로그인 게이트 (Supabase Auth · 이메일 + 비밀번호) ─────────────── -->
+<div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gate-title" aria-describedby="gate-desc">
+  <form class="gate__card" id="login-form" novalidate data-state="checking">
+    <div class="gate__brand">
+      <span class="gate__mark" aria-hidden="true">
+        <svg viewBox="0 0 16 16" width="26" height="26"><ellipse cx="8" cy="9.4" rx="6" ry="5.4" fill="#20B2AA"/><ellipse cx="5.4" cy="7.4" rx="1.7" ry="1.9" fill="#fff"/><ellipse cx="10.6" cy="7.4" rx="1.7" ry="1.9" fill="#fff"/><rect x="4.9" y="7.2" width="1.2" height="2.2" fill="#0B3532"/><rect x="9.9" y="7.2" width="1.2" height="2.2" fill="#0B3532"/><rect x="7.2" y="10.9" width="1.6" height="1" fill="#0B3532"/><ellipse cx="2.9" cy="10" rx="1" ry="0.65" fill="#FF8C42"/><ellipse cx="13.1" cy="10" rx="1" ry="0.65" fill="#FF8C42"/></svg>
+      </span>
+      <span class="gate__badge">
+        <svg viewBox="0 0 24 24" width="11" height="11" aria-hidden="true"><path d="M8 10.5V9a4 4 0 0 1 8 0v1.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><rect x="5.6" y="10.5" width="12.8" height="9.4" rx="3" fill="currentColor"/></svg>
+        <span id="gate-badge-text">보안 로그인</span>
       </span>
     </div>
-    <h1 class="lock__title" id="lock-title">합동 비서실</h1>
-    <p class="lock__desc" id="lock-desc">피클 · 뮤즈의 방 · 입장 비밀번호 4자리를 입력해 주세요</p>
 
-    <div class="lock__dots" id="lock-dots" aria-hidden="true">
-      <span class="lock__dot"></span>
-      <span class="lock__dot"></span>
-      <span class="lock__dot"></span>
-      <span class="lock__dot"></span>
+    <h1 class="gate__title" id="gate-title">합동 비서실</h1>
+    <p class="gate__desc" id="gate-desc">피클 · 뮤즈의 방<br>이메일과 비밀번호로 들어와 주세요</p>
+
+    <div class="gate__fields">
+      <label class="gate__field">
+        <span class="gate__label">이메일</span>
+        <span class="gate__control">
+          <input id="login-email" class="gate__input" type="email" name="email" inputmode="email"
+                 autocomplete="username" placeholder="cruxw@naver.com" spellcheck="false"
+                 autocapitalize="off" required aria-describedby="gate-msg" />
+        </span>
+      </label>
+
+      <label class="gate__field">
+        <span class="gate__label">비밀번호</span>
+        <span class="gate__control">
+          <input id="login-password" class="gate__input gate__input--pw" type="password" name="password"
+                 autocomplete="current-password" placeholder="••••••••" required
+                 aria-describedby="gate-msg" />
+          <button type="button" class="gate__eye" id="login-eye" aria-label="비밀번호 보기" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M2.4 12S5.9 5.6 12 5.6 21.6 12 21.6 12 18.1 18.4 12 18.4 2.4 12 2.4 12z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+          </button>
+        </span>
+      </label>
     </div>
-    <p class="lock__msg" id="lock-msg" role="status" aria-live="polite"></p>
 
-    <div class="lock__pad" id="lock-pad">
-      <button type="button" class="lock__key" data-key="1" aria-label="1">1</button>
-      <button type="button" class="lock__key" data-key="2" aria-label="2">2</button>
-      <button type="button" class="lock__key" data-key="3" aria-label="3">3</button>
-      <button type="button" class="lock__key" data-key="4" aria-label="4">4</button>
-      <button type="button" class="lock__key" data-key="5" aria-label="5">5</button>
-      <button type="button" class="lock__key" data-key="6" aria-label="6">6</button>
-      <button type="button" class="lock__key" data-key="7" aria-label="7">7</button>
-      <button type="button" class="lock__key" data-key="8" aria-label="8">8</button>
-      <button type="button" class="lock__key" data-key="9" aria-label="9">9</button>
-      <button type="button" class="lock__key lock__key--fn" data-key="clear" aria-label="전체 지우기">지움</button>
-      <button type="button" class="lock__key" data-key="0" aria-label="0">0</button>
-      <button type="button" class="lock__key lock__key--fn" data-key="back" aria-label="한 자리 지우기">&#9003;</button>
-    </div>
+    <p class="gate__msg" id="gate-msg" role="status" aria-live="polite"></p>
 
-    <p class="lock__foot">한 번 들어오면 기억해요 · 헤더의 <b>잠금</b> 버튼으로 다시 잠글 수 있어요</p>
-  </div>
+    <button type="submit" class="gate__submit" id="login-submit">
+      <span class="gate__submit-label">들어가기</span>
+      <span class="gate__spinner" aria-hidden="true"></span>
+    </button>
+
+    <p class="gate__foot">승인된 계정만 들어올 수 있어요 · 나갈 때는 오른쪽 위 <b>로그아웃</b></p>
+  </form>
 </div>
 
 <div class="app">
@@ -124,17 +131,18 @@
             <span class="online online--pickle"><i aria-hidden="true"></i>피클</span>
             <span class="online online--muse"><i aria-hidden="true"></i>뮤즈</span>
             <span class="chat__dot" aria-hidden="true">·</span>
-            <span id="conn-text">데모 모드</span>
+            <span id="conn-text">로그인 필요</span>
           </p>
         </div>
       </div>
       <div class="chat__tools">
+        <span class="acct" id="acct-text" title="로그인한 계정"></span>
         <span class="badge" id="conn-badge" data-state="demo">
-          <i class="badge__dot" aria-hidden="true"></i><span id="conn-badge-text">DEMO</span>
+          <i class="badge__dot" aria-hidden="true"></i><span id="conn-badge-text">LOCK</span>
         </span>
-        <button type="button" class="lockbtn" id="lock-btn" title="잠금" aria-label="잠그기 (다시 비밀번호가 필요해요)">
-          <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M8 10.5V9a4 4 0 0 1 8 0v1.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect x="5.6" y="10.5" width="12.8" height="9.4" rx="3" fill="currentColor"/></svg>
-          <span>잠금</span>
+        <button type="button" class="authbtn" id="logout-btn" title="로그아웃" aria-label="로그아웃">
+          <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M14.5 8.2V6.6a2.4 2.4 0 0 0-2.4-2.4H6.6A2.4 2.4 0 0 0 4.2 6.6v10.8a2.4 2.4 0 0 0 2.4 2.4h5.5a2.4 2.4 0 0 0 2.4-2.4v-1.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M10.4 12h9.2m-2.6-2.6L19.6 12l-2.6 2.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>로그아웃</span>
         </button>
       </div>
     </header>
@@ -163,7 +171,7 @@
 
       <p class="composer__hint" id="hint">
         <span class="hint__dot" aria-hidden="true"></span>
-        <span id="hint-text">데모 모드 · 이 브라우저에만 저장돼요</span>
+        <span id="hint-text">로그인하면 대화가 열려요</span>
       </p>
     </form>
   </main>
@@ -172,9 +180,10 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/config.js?v=3"></script>
-<script src="js/lock.js?v=3"></script>
-<script src="js/office.js?v=3"></script>
-<script src="js/app.js?v=3"></script>
+<script src="js/config.js?v=4"></script>
+<script src="js/vendor/supabase-2.58.0.min.js?v=4"></script>
+<script src="js/auth.js?v=4"></script>
+<script src="js/office.js?v=4"></script>
+<script src="js/app.js?v=4"></script>
 </body>
 </html>

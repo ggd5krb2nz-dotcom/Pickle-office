@@ -1,18 +1,19 @@
 /* ─────────────────────────────────────────────────────────────
    픽셀 사무실 · 합동 비서실 — 채팅 앱 로직
-   · config.js 에 Supabase 값이 있으면 REST + Realtime 실시간 채팅
-   · 값이 없으면 데모/미리보기 모드 (localStorage 저장)
+   · 로그인(Supabase Auth) 전에는 messages 를 조회하지도, 구독하지도 않습니다.
+   · 로그인 후에는 supabase-js 클라이언트(로그인한 세션 토큰)로
+     select / insert / postgres_changes 실시간 구독을 합니다.
+   · config.js 가 비어 있으면(로컬 미리보기) 데모 모드로 이 브라우저에만 저장합니다.
    ───────────────────────────────────────────────────────────── */
 (function () {
   'use strict';
 
   var cfg = window.PICKLE_OFFICE_CONFIG || {};
-  var base = String(cfg.SUPABASE_URL || '').trim().replace(/\/+$/, '');
-  var key = String(cfg.SUPABASE_ANON_KEY || '').trim();
   var table = String(cfg.TABLE || 'messages').trim() || 'messages';
-  var URL_OK = /^https?:\/\/[^\s/]+$/i.test(base);
-  var LIVE = URL_OK && key.length > 20;
-  var CONFIG_HALF = !LIVE && (base.length > 0 || key.length > 0);
+
+  var auth = window.PickleAuth || null;
+  /* config.js 가 채워져 있으면 로그인 없이는 아무것도 불러오지 않습니다. */
+  var AUTH_GATE = !!(auth && (auth.required || auth.available));
 
   var DEMO_KEY = 'pickle-office.messages.v1';
   var MAX_DEMO = 300;
@@ -49,6 +50,7 @@
   var badgeEl = document.getElementById('conn-badge');
   var badgeTextEl = document.getElementById('conn-badge-text');
   var connTextEl = document.getElementById('conn-text');
+  var acctEl = document.getElementById('acct-text');
   var hintEl = document.querySelector('.composer__hint');
   var hintTextEl = document.getElementById('hint-text');
   var toastEl = document.getElementById('toast');
@@ -57,10 +59,14 @@
     sender: 'user',
     items: [],
     ids: Object.create(null),
-    conn: 'demo'
+    conn: 'locked',
+    signedIn: false,
+    startedFor: null
   };
 
-  var rt = { ws: null, hb: null, ref: 1, retry: 0, poll: null, reconnectTimer: null };
+  var sb = null;                 /* supabase-js 클라이언트 */
+  var channel = null;            /* realtime 채널 */
+  var pollTimer = null;
 
   /* ── 유틸 ───────────────────────────────────────────────── */
   function uid() {
@@ -119,11 +125,12 @@
   function setConn(name) {
     state.conn = name;
     var map = {
+      locked: { badge: 'LOCK', badgeState: 'demo', text: '로그인 필요', hint: '로그인하면 대화가 열려요', hintState: 'demo' },
       demo: { badge: 'DEMO', badgeState: 'demo', text: '데모 모드', hint: '데모 모드 · 이 브라우저에만 저장돼요', hintState: 'demo' },
       connecting: { badge: 'SYNC', badgeState: 'connecting', text: '연결하는 중…', hint: 'Supabase에 연결하는 중이에요', hintState: 'demo' },
-      live: { badge: 'LIVE', badgeState: 'live', text: '실시간 연결됨', hint: 'Supabase 실시간 연결 · 어느 기기에서든 같은 대화', hintState: 'live' },
+      live: { badge: 'LIVE', badgeState: 'live', text: '실시간 연결됨', hint: '로그인 세션으로 연결됨 · 어느 기기에서든 같은 대화', hintState: 'live' },
       polling: { badge: 'SYNC', badgeState: 'offline', text: '자동 동기화 중', hint: '실시간 연결을 다시 시도하는 중 · 8초마다 새 소식을 확인해요', hintState: 'demo' },
-      error: { badge: 'ERR', badgeState: 'error', text: '연결 실패', hint: 'Supabase 연결 실패 · config.js의 URL과 키를 확인해 주세요', hintState: 'error' }
+      error: { badge: 'ERR', badgeState: 'error', text: '연결 실패', hint: 'Supabase 연결 실패 · 로그인 상태와 설정을 확인해 주세요', hintState: 'error' }
     };
     var m = map[name] || map.demo;
     if (badgeEl) badgeEl.setAttribute('data-state', m.badgeState);
@@ -159,8 +166,7 @@
 
   function saveDemo() {
     try {
-      var items = state.items.slice(-MAX_DEMO);
-      localStorage.setItem(DEMO_KEY, JSON.stringify(items));
+      localStorage.setItem(DEMO_KEY, JSON.stringify(state.items.slice(-MAX_DEMO)));
     } catch (e) { /* 무시 */ }
   }
 
@@ -303,29 +309,22 @@
     if (keep) scrollBottom(false);
   }
 
-  /* ── Supabase REST ──────────────────────────────────────── */
-  function authHeaders() {
-    return {
-      apikey: key,
-      Authorization: 'Bearer ' + key,
-      'Content-Type': 'application/json'
-    };
-  }
-
-  function endpoint(query) {
-    return base + '/rest/v1/' + table + (query || '');
+  /* ── Supabase: 조회 / 전송 / 구독 (로그인 세션으로만) ─────── */
+  function ready() {
+    return !!(state.signedIn && sb);
   }
 
   function fetchInitial() {
-    return fetch(endpoint('?select=*&order=created_at.asc&limit=200'), { headers: authHeaders() })
+    if (!ready()) return Promise.reject(new Error('not-signed-in'));
+    return sb.from(table)
+      .select('*')
+      .order('created_at', { ascending: true })
+      .limit(200)
       .then(function (res) {
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        return res.json();
-      })
-      .then(function (rows) {
+        if (res.error) throw res.error;
         state.items = [];
         state.ids = Object.create(null);
-        (rows || []).forEach(function (r) {
+        (res.data || []).forEach(function (r) {
           var m = normalize(r);
           if (state.ids[m.id]) return;
           state.ids[m.id] = true;
@@ -336,142 +335,66 @@
   }
 
   function insertRemote(payload) {
-    return fetch(endpoint(), {
-      method: 'POST',
-      headers: Object.assign(authHeaders(), { Prefer: 'return=representation' }),
-      body: JSON.stringify({
+    if (!ready()) return Promise.reject(new Error('not-signed-in'));
+    return sb.from(table)
+      .insert({
         sender: payload.sender,
         content: payload.content,
         mentions: payload.mentions
       })
-    }).then(function (res) {
-      if (!res.ok) {
-        return res.text().then(function (t) { throw new Error(t || ('HTTP ' + res.status)); });
-      }
-      return res.json();
-    }).then(function (rows) {
-      if (rows && rows[0]) addMessage(rows[0], { silent: true });
-    });
+      .select()
+      .single()
+      .then(function (res) {
+        if (res.error) throw res.error;
+        if (res.data) addMessage(res.data, { silent: true });
+      });
   }
 
   function fetchNew() {
+    if (!ready()) return Promise.resolve();
     var last = state.items.length ? state.items[state.items.length - 1].created_at : null;
-    var q = '?select=*&order=created_at.asc&limit=60';
-    if (last) q += '&created_at=gt.' + encodeURIComponent(last);
-    return fetch(endpoint(q), { headers: authHeaders() })
-      .then(function (res) { return res.ok ? res.json() : []; })
-      .then(function (rows) { (rows || []).forEach(function (r) { addMessage(r, { silent: true }); }); })
-      .catch(function () { /* 조용히 넘어감 */ });
+    var q = sb.from(table).select('*').order('created_at', { ascending: true }).limit(60);
+    if (last) q = q.gt('created_at', last);
+    return q.then(function (res) {
+      if (res.error) throw res.error;
+      (res.data || []).forEach(function (r) { addMessage(r, { silent: true }); });
+    }).catch(function () { /* 조용히 넘어감 */ });
   }
 
-  /* ── Supabase Realtime (Phoenix 채널) ───────────────────── */
-  function wsSend(obj) {
-    if (rt.ws && rt.ws.readyState === 1) {
-      try { rt.ws.send(JSON.stringify(obj)); } catch (e) { /* 무시 */ }
-    }
-  }
-
-  function connectRealtime() {
-    if (!LIVE) return;
-    clearTimeout(rt.reconnectTimer);
-    if (state.conn !== 'live') setConn('connecting');
-
-    var wsUrl = base.replace(/^http/, 'ws') +
-      '/realtime/v1/websocket?apikey=' + encodeURIComponent(key) + '&vsn=1.0.0';
-
-    try {
-      rt.ws = new WebSocket(wsUrl);
-    } catch (e) {
-      setConn('polling');
-      startPolling();
-      return;
-    }
-
-    rt.ws.onopen = function () {
-      wsSend({
-        topic: 'realtime:public:' + table,
-        event: 'phx_join',
-        payload: {
-          config: {
-            postgres_changes: [{ event: 'INSERT', schema: 'public', table: table }]
-          }
-        },
-        ref: String(rt.ref++)
-      });
-      clearInterval(rt.hb);
-      rt.hb = setInterval(function () {
-        wsSend({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(rt.ref++) });
-      }, 25000);
-    };
-
-    rt.ws.onmessage = function (ev) {
-      var msg;
-      try { msg = JSON.parse(ev.data); } catch (e) { return; }
-      if (!msg || !msg.event) return;
-
-      var topic = String(msg.topic || '');
-
-      if (msg.event === 'phx_reply') {
-        var ok = msg.payload && msg.payload.status === 'ok';
-        if (ok && topic.indexOf('realtime:public:' + table) === 0 && state.conn !== 'live') {
+  function subscribe() {
+    if (!ready() || channel) return;
+    channel = sb.channel('pickle-office:' + table)
+      .on('postgres_changes',
+        { event: 'INSERT', schema: 'public', table: table },
+        function (payload) {
+          if (payload && payload.new) addMessage(payload.new);
+        })
+      .subscribe(function (status) {
+        if (status === 'SUBSCRIBED') {
           setConn('live');
-          rt.retry = 0;
           stopPolling();
           fetchNew();
+        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+          setConn('polling');
+          startPolling();
         }
-        return;
-      }
-
-      if (msg.event === 'postgres_changes') {
-        var p = msg.payload || {};
-        var rec = (p.data && p.data.record) || p.record;
-        if (rec) addMessage(rec);
-        return;
-      }
-
-      if (msg.event === 'system' && msg.payload && msg.payload.status === 'error') {
-        console.warn('[realtime]', msg.payload.message);
-        setConn('polling');
-        startPolling();
-        return;
-      }
-
-      if (msg.event === 'phx_error') {
-        setConn('polling');
-        startPolling();
-      }
-    };
-
-    rt.ws.onclose = function () {
-      clearInterval(rt.hb);
-      rt.ws = null;
-      if (LIVE) {
-        setConn('polling');
-        startPolling();
-        scheduleReconnect();
-      }
-    };
-
-    rt.ws.onerror = function () {
-      try { rt.ws.close(); } catch (e) { /* 무시 */ }
-    };
+      });
   }
 
-  function scheduleReconnect() {
-    clearTimeout(rt.reconnectTimer);
-    rt.retry = Math.min(rt.retry + 1, 6);
-    var delay = Math.min(30000, 1200 * Math.pow(2, rt.retry - 1));
-    rt.reconnectTimer = setTimeout(connectRealtime, delay);
+  function unsubscribe() {
+    if (!channel || !sb) { channel = null; return; }
+    try { sb.removeChannel(channel); } catch (e) { /* 무시 */ }
+    channel = null;
   }
 
   function startPolling() {
-    if (!LIVE || rt.poll) return;
-    rt.poll = setInterval(fetchNew, 8000);
+    if (pollTimer || !ready()) return;
+    pollTimer = setInterval(fetchNew, 8000);
   }
 
   function stopPolling() {
-    clearInterval(rt.poll);
-    rt.poll = null;
+    clearInterval(pollTimer);
+    pollTimer = null;
   }
 
   /* ── 보내기 ─────────────────────────────────────────────── */
@@ -484,6 +407,10 @@
 
   function submit() {
     if (sending || !inputEl) return;
+    if (AUTH_GATE && !state.signedIn) {
+      toast('로그인한 뒤에 보낼 수 있어요');
+      return;
+    }
     var text = inputEl.value.trim();
     if (!text) return;
 
@@ -502,14 +429,13 @@
       scrollBottom(true);
     };
 
-    if (!LIVE) {
-      var m = normalize({
+    if (!AUTH_GATE) {
+      addMessage(normalize({
         sender: payload.sender,
         content: payload.content,
         mentions: payload.mentions,
         created_at: new Date().toISOString()
-      });
-      addMessage(m);
+      }));
       saveDemo();
       done();
       return;
@@ -519,11 +445,12 @@
       .then(done)
       .catch(function (err) {
         console.warn('[send]', err);
-        toast('보내지 못했어요 · 연결 상태를 확인해 주세요');
+        toast(state.signedIn
+          ? '보내지 못했어요 · 연결 상태를 확인해 주세요'
+          : '로그인이 풀렸어요 · 다시 로그인해 주세요');
         inputEl.value = text;
         autoGrow();
         setSending(false);
-        if (state.conn === 'error') return;
       });
   }
 
@@ -545,6 +472,51 @@
     inputEl.focus();
     try { inputEl.setSelectionRange(pos, pos); } catch (e) { /* 무시 */ }
     autoGrow();
+  }
+
+  /* ── 세션 시작 / 정리 ───────────────────────────────────── */
+  function startSession(session) {
+    var user = session && session.user;
+    var uidKey = user ? (user.id || user.email) : null;
+    if (!uidKey) return;
+    if (state.startedFor === uidKey) return;   /* 토큰 갱신 등으로 다시 불러오지 않음 */
+
+    state.startedFor = uidKey;
+    state.signedIn = true;
+    sb = auth.client();
+
+    if (acctEl) {
+      acctEl.textContent = user.email || '';
+      acctEl.hidden = !user.email;
+    }
+
+    setConn('connecting');
+    fetchInitial()
+      .then(function () {
+        setConn('live');
+        subscribe();
+      })
+      .catch(function (err) {
+        console.warn('[init]', err);
+        state.items = [];
+        state.ids = Object.create(null);
+        render(false);
+        setConn('error');
+        toast('대화를 불러오지 못했어요 · 로그인 상태와 Supabase 설정을 확인해 주세요');
+      });
+  }
+
+  function endSession() {
+    state.startedFor = null;
+    state.signedIn = false;
+    state.items = [];
+    state.ids = Object.create(null);
+    stopPolling();
+    unsubscribe();
+    render(false);
+    if (logEl) logEl.textContent = '';
+    if (acctEl) { acctEl.textContent = ''; acctEl.hidden = true; }
+    if (AUTH_GATE) setConn('locked');
   }
 
   /* ── 이벤트 연결 ────────────────────────────────────────── */
@@ -600,11 +572,12 @@
   });
 
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden && LIVE) fetchNew();
+    if (!document.hidden && ready()) fetchNew();
   });
 
+  /* 다른 탭에서 데모 모드로 쓴 내용만 동기화 */
   window.addEventListener('storage', function (e) {
-    if (e.key !== DEMO_KEY || LIVE) return;
+    if (e.key !== DEMO_KEY || AUTH_GATE) return;
     state.items = loadDemo();
     state.ids = Object.create(null);
     state.items.forEach(function (m) { state.ids[m.id] = true; });
@@ -612,46 +585,41 @@
   });
 
   /* ── 시작 ───────────────────────────────────────────────── */
+  function bootDemo() {
+    state.items = loadDemo();
+    state.ids = Object.create(null);
+    state.items.forEach(function (m) { state.ids[m.id] = true; });
+    render(true);
+    autoGrow();
+    setConn('demo');
+    if (window.OfficeScene) {
+      setTimeout(function () { window.OfficeScene.work('muse', 2600); }, 900);
+    }
+  }
+
   function boot() {
     render(true);
     autoGrow();
 
-    if (CONFIG_HALF) {
-      state.items = loadDemo();
-      state.ids = Object.create(null);
-      state.items.forEach(function (m) { state.ids[m.id] = true; });
-      render(true);
-      setConn('error');
-      if (hintTextEl) hintTextEl.textContent = 'config.js 값이 비어 있거나 형식이 달라요 · SUPABASE_URL과 ANON_KEY를 확인해 주세요';
-      toast('config.js의 Supabase URL/키를 확인해 주세요 (지금은 데모로 보여요)');
-    } else if (!LIVE) {
-      state.items = loadDemo();
-      state.ids = Object.create(null);
-      state.items.forEach(function (m) { state.ids[m.id] = true; });
-      render(true);
-      setConn('demo');
-      if (window.OfficeScene) {
-        setTimeout(function () { window.OfficeScene.work('muse', 2600); }, 900);
-      }
-    } else {
-      setConn('connecting');
-      fetchInitial()
-        .then(function () {
-          setConn('live');
-          connectRealtime();
-        })
-        .catch(function (err) {
-          console.warn('[init]', err);
-          setConn('error');
-          toast('Supabase에 연결하지 못했어요 · config.js의 URL과 키를 확인해 주세요');
-        });
+    if (!AUTH_GATE) {
+      /* config.js 가 비어 있는 로컬 미리보기: 로그인 없이 데모로만 동작 */
+      bootDemo();
+      return;
     }
+
+    setConn('locked');
+
+    /* 로그인 전에는 어떤 요청도 보내지 않고, 로그인한 뒤에만 시작합니다. */
+    auth.onChange(function (session) {
+      if (session && session.user) startSession(session);
+      else endSession();
+    });
+
+    auth.getSession().then(function (session) {
+      if (session && session.user) startSession(session);
+      else endSession();
+    }).catch(function () { endSession(); });
   }
 
-  /* 입장 비밀번호를 통과하기 전에는 대화를 불러오지 않습니다. */
-  if (window.PickleLock && !window.PickleLock.isUnlocked()) {
-    window.PickleLock.onUnlocked(boot);
-  } else {
-    boot();
-  }
+  boot();
 })();
