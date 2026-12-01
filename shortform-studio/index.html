@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ko" class="is-booting">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>숏폼레시피 스튜디오 · 릴스 기획</title>
+<meta name="description" content="숏폼레시피 전용 릴스 기획 스튜디오 — 14단계 질문으로 기획안·대본·촬영편집표·검수까지" />
+<meta name="theme-color" content="#6C5CE7" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236C5CE7'/%3E%3Crect x='7' y='9' width='18' height='14' rx='3' fill='%23fff'/%3E%3Cpath d='M9 9.6l3.2-3.1 1.4 1.4-3.1 3.1z' fill='%23fff'/%3E%3Cpath d='M14.6 17.6l4.4-2.6-4.4-2.6z' fill='%236C5CE7'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" />
+<link rel="stylesheet" href="css/styles.css?v=1" />
+<script>
+  /* 세션 확인이 끝나기 전에는 앱을 화면에 그리지 않습니다. */
+  document.documentElement.className += ' is-locked';
+</script>
+</head>
+<body>
+<noscript>
+  <p style="margin:0;padding:14px 16px;background:#FFF6E8;color:#8A5B12;font:600 13px/1.5 system-ui,sans-serif;text-align:center">
+    기획 스튜디오를 쓰려면 자바스크립트를 켜 주세요.
+  </p>
+</noscript>
+
+<!-- ══ 로그인 게이트 (Supabase Auth · 이메일 + 비밀번호) ═══════════════ -->
+<div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gate-title" aria-describedby="gate-desc">
+  <div class="gate__glow gate__glow--a" aria-hidden="true"></div>
+  <div class="gate__glow gate__glow--b" aria-hidden="true"></div>
+
+  <form class="gate__card" id="login-form" novalidate data-state="checking">
+    <div class="gate__brand">
+      <span class="gate__mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="30" height="30"><rect width="32" height="32" rx="9" fill="#6C5CE7"/><rect x="7" y="9" width="18" height="14" rx="3" fill="#fff"/><path d="M9 9.6l3.2-3.1 1.4 1.4-3.1 3.1z" fill="#fff"/><path d="M14.6 17.6l4.4-2.6-4.4-2.6z" fill="#6C5CE7"/></svg>
+      </span>
+      <span class="gate__brandtext">SHORTFORM RECIPE · <b>STUDIO</b></span>
+      <span class="gate__badge">
+        <svg viewBox="0 0 24 24" width="11" height="11" aria-hidden="true"><path d="M8 10.5V9a4 4 0 0 1 8 0v1.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><rect x="5.6" y="10.5" width="12.8" height="9.4" rx="3" fill="currentColor"/></svg>
+        <span id="gate-badge-text">보안 로그인</span>
+      </span>
+    </div>
+
+    <h1 class="gate__title" id="gate-title">숏폼레시피 스튜디오</h1>
+    <p class="gate__desc" id="gate-desc">14단계 질문 → 기획안 · 대본 · 촬영편집표까지<br>이메일과 비밀번호로 들어와 주세요</p>
+
+    <div class="gate__fields">
+      <label class="field">
+        <span class="field__label">이메일</span>
+        <input id="login-email" type="email" inputmode="email" autocomplete="username" placeholder="you@example.com" spellcheck="false" />
+      </label>
+      <label class="field">
+        <span class="field__label">비밀번호</span>
+        <span class="field__pw">
+          <input id="login-password" type="password" autocomplete="current-password" placeholder="••••••••" />
+          <button type="button" class="field__eye" id="login-eye" aria-label="비밀번호 보기" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M2.5 12S6 6.5 12 6.5 21.5 12 21.5 12 18 17.5 12 17.5 2.5 12 2.5 12z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2.8" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+          </button>
+        </span>
+      </label>
+    </div>
+
+    <p class="gate__msg" id="gate-msg" role="status" aria-live="polite"></p>
+
+    <button type="submit" class="btn btn--primary btn--block" id="login-submit">
+      <span class="btn__label">들어가기</span>
+      <span class="btn__spinner" aria-hidden="true"></span>
+    </button>
+
+    <p class="gate__foot">계정은 관리자(피클)가 만들어 드려요 · 회원가입 없음</p>
+  </form>
+</div>
+
+<!-- ══ 앱 ═══════════════════════════════════════════════════════════ -->
+<div class="app" id="app" aria-hidden="true">
+  <div class="scrim" id="scrim" hidden></div>
+
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar__brand">
+      <span class="sidebar__mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="26" height="26"><rect width="32" height="32" rx="9" fill="#6C5CE7"/><rect x="7" y="9" width="18" height="14" rx="3" fill="#fff"/><path d="M9 9.6l3.2-3.1 1.4 1.4-3.1 3.1z" fill="#fff"/><path d="M14.6 17.6l4.4-2.6-4.4-2.6z" fill="#6C5CE7"/></svg>
+      </span>
+      <span class="sidebar__brandtext">SHORTFORM RECIPE<br><b>· STUDIO</b></span>
+    </div>
+
+    <button class="btn btn--primary btn--new" id="btn-new">
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      새 기획안 만들기
+    </button>
+
+    <nav class="nav" aria-label="주요 메뉴">
+      <p class="nav__group">기획</p>
+      <button class="nav__item is-active" data-nav="home">
+        <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        <span>홈</span>
+      </button>
+      <button class="nav__item" data-nav="plans">
+        <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><rect x="4" y="4.5" width="16" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 9h8M8 13h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <span>내 기획안 저장소</span>
+        <span class="nav__count" id="nav-count" hidden>0</span>
+      </button>
+
+      <p class="nav__group">예시</p>
+      <button class="nav__item" data-nav="sample">
+        <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M12 3.6l2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+        <span>샘플 기획안</span>
+      </button>
+    </nav>
+
+    <div class="sidebar__foot">
+      <div class="whoami">
+        <span class="whoami__dot" aria-hidden="true"></span>
+        <span class="whoami__mail" id="whoami">—</span>
+      </div>
+      <button class="btn btn--ghost btn--sm" id="logout-btn">로그아웃</button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="iconbtn topbar__menu" id="btn-menu" aria-label="메뉴 열기">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+      <p class="crumbs" id="crumbs"><span>홈</span></p>
+      <div class="topbar__right">
+        <span class="pill pill--soft" id="topbar-count">기획안 0</span>
+      </div>
+    </header>
+
+    <main class="main__scroll" id="main" tabindex="-1"></main>
+  </div>
+</div>
+
+<div class="modal-root" id="modal-root" hidden></div>
+<div class="toast-root" id="toast-root" aria-live="polite" aria-atomic="false"></div>
+
+<script src="js/vendor/supabase-2.58.0.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/sample-plan.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

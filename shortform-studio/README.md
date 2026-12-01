@@ -1,0 +1,180 @@
+# 🎬 숏폼레시피 스튜디오
+
+숏폼 대행사 **숏폼레시피** 전용 릴스 기획 스튜디오입니다.
+14단계 질문으로 요청을 남기면, 피클이 **기획안 · 대본 · 장면별 촬영·편집표 · 외주서 · 검수**까지 채워 넣고,
+그 결과를 이 앱에서 3개 탭(기획안 / 촬영·편집 / 검수·레퍼런스)으로 읽고 복사할 수 있습니다.
+
+- **주소**: https://ggd5krb2nz-dotcom.github.io/shortform-studio/
+- **정적 사이트**: 빌드 없음. `index.html` 하나로 동작하고 GitHub Pages로 배포됩니다.
+- **로그인 잠금**: Supabase Auth 이메일 + 비밀번호(`signInWithPassword`). 회원가입 화면은 없습니다.
+- **세션 공유**: 합동 비서실(`pickle-office`)과 같은 오리진·같은 세션 키를 써서, 한쪽에 로그인하면 다른 쪽도 열립니다.
+
+## 1. 처음 한 번만 — Supabase 설정
+
+합동 비서실과 **같은 Supabase 프로젝트**(`ehhuplgtmjhqlzqbjput`)를 씁니다. 테이블만 추가하면 됩니다.
+
+1. https://supabase.com/dashboard/project/ehhuplgtmjhqlzqbjput/sql/new 를 엽니다.
+2. [`supabase_setup.sql`](./supabase_setup.sql) 내용을 그대로 붙여넣고 **RUN**.
+   - `public.reel_plans` 테이블, 인덱스, `updated_at` 자동 갱신 트리거, Realtime publication,
+     그리고 **`authenticated` 사용자만** SELECT/INSERT/UPDATE/DELETE 할 수 있는 RLS 정책이 한 번에 설정됩니다.
+3. 계정은 이미 있습니다(`cruxw@naver.com`). **Authentication → Providers → Email**에서
+   **Allow new users to sign up** 이 꺼져 있는지 확인해 주세요. (켜져 있으면 publishable 키를 아는 누구나
+   `signUp` API로 계정을 만들 수 있습니다. RLS는 '로그인한 사람'에게 열려 있으므로 이 스위치까지 꺼야 실제로 잠깁니다.)
+
+> `js/config.js`의 URL·publishable 키는 이미 채워져 있습니다. publishable(anon) 키는 브라우저에 노출되는
+> 공개 키이고, 실제 접근 제어는 `supabase_setup.sql`의 RLS 정책이 담당합니다.
+
+## 2. 쓰는 법
+
+| 단계 | 하는 일 |
+| --- | --- |
+| ① 새 기획안 만들기 | 14단계 질문(플랫폼 → 업종·브랜드 → 주제 → 형식 → 길이 → 타겟 → 소구점 → 첫 3초 훅 → 출연 → 소스·장소 → CTA → 말투 → 레퍼런스 → 추가 요청). 진행률 `1/14 ~ 14/14`, 이전·다음·건너뛰기 |
+| ② 피클에게 기획안 요청하기 | 마지막 단계에서 제목을 정하고 요청 → `reel_plans`에 `status: 'requested'`로 저장 |
+| ③ 채팅방에서 알리기 | 안내 토스트의 문장 **`방금 넣은 기획안 짜줘!`** 를 피클 채팅방에 보냅니다 |
+| ④ 완성 확인 | 피클이 `plan`을 채우면 목록 배지가 **완료됨**으로 바뀌고, 3개 탭 뷰어가 열립니다 (Realtime + 새로고침) |
+| ⑤ 복사 | `사장님께 보내기`(정리본) · `대본 복사` · `캡션 복사` · `촬영/편집 외주서 복사` |
+
+`[샘플]` 기획안은 DB에 저장되지 않는 내장 예시입니다. 로그인 직후 저장소가 비어 있어도 모든 화면을 볼 수 있습니다.
+
+## 3. 피클이 기획안을 채우는 방법 (plan JSON)
+
+`reel_plans` 한 행이 기획안 하나입니다.
+
+| 컬럼 | 설명 |
+| --- | --- |
+| `id` | uuid, 자동 |
+| `title` | 제목 (앱이 자동 생성, 14단계에서 수정 가능) |
+| `status` | `'requested'` → `'completed'` |
+| `brief` | 14단계 입력값 (jsonb) |
+| `plan` | 완성 기획안 (jsonb, 피클이 채움) |
+| `created_at` / `updated_at` | 자동 |
+
+### brief (요청값)
+```json
+{
+  "platform": "인스타그램 릴스",
+  "brand": "업종 · 브랜드명",
+  "topic": "영상 주제 / 소재",
+  "format": "알려 주기 | 후기·사례 | 비교·반전 | 꿀팁 | 일상·공감",
+  "length": "15초 | 30초 | 45초 | 60초",
+  "audience": "타겟 시청자",
+  "selling": "핵심 소구점(숫자·근거)",
+  "hook": "손해형 | 공감형 | 지적형 | 수치형 | 비밀형 | AI 추천",
+  "appearance": "얼굴 공개 | 출연자 0 — 손·제품 인서트 100 | 목소리만",
+  "sources": "촬영 가능 소스·장소",
+  "cta": "행동 유도",
+  "tone": "가벼운 존댓말 | 친근한 반말 | 신뢰감 있는 전문가 톤",
+  "reference": "@계정 또는 링크",
+  "extra": "추가 요청사항"
+}
+```
+
+### plan (피클이 채우는 값) — 표준 구조
+`js/sample-plan.js`의 `plan` 객체가 그대로 예시입니다. 모든 키는 선택이지만, 표준 구조대로 넣으면 앱이 가장 예쁘게 보여 줍니다.
+없는 키는 화면에서 조용히 빼고, 문자열로만 넣어도(`"script": "1. ...\n2. ..."`) 읽을 수 있게 만들어 두었습니다.
+
+```json
+{
+  "one_liner": "한 줄 요약",
+  "format": "알려 주기",
+  "length": "30초 · 7장면",
+  "reference": "@계정 (어떤 장치를 살렸는지)",
+  "platform": "인스타그램 릴스",
+  "summary": {
+    "reference_devices": [{ "title": "살린 장치", "reference": "레퍼런스가 한 일", "ours": "내 대본에 어떻게 옮겼는지" }],
+    "core_message": "핵심 메시지 한 문장",
+    "selling_points": ["소구점 1", "소구점 2"],
+    "hook3s": { "line": "첫 3초 대사", "screen": "첫 3초 화면", "caption": "첫 3초 자막" },
+    "cta": "마지막 행동 유도",
+    "must_inserts": ["꼭 넣을 장면 1", "꼭 넣을 장면 2"],
+    "thumbnail": { "main": "썸네일 문구", "sub": "작은 문구" },
+    "aspect": "9:16 · 1080×1920 · 30fps · 30초",
+    "outro": "마무리 방식"
+  },
+  "hook_candidates": [
+    { "type": "손해형", "line": "첫 문장", "screen": "화면", "caption": "자막", "picked": true }
+  ],
+  "script": [
+    { "no": 1, "time": "0.0~2.6초", "section": "훅", "line": "대사" }
+  ],
+  "caption": "본문 캡션 (줄바꿈 포함)",
+  "hashtags": ["#해시태그1", "#해시태그2"],
+  "thumbnail_guide": { "text": "썸네일 문구", "note": "배치·폰트 안내" },
+  "outro_music": { "outro": "마지막 멘트", "music": "배경음악 추천" },
+  "shots": [
+    {
+      "no": 1, "time": "0.0~2.6초",
+      "shoot": { "screen": "화면", "how": "찍는 법", "phone": "폰 설정", "direction": "디렉팅" },
+      "edit": { "device": "장치", "cut": "컷", "caption": "자막", "effect": "효과", "transition": "전환", "intent": "기획의도" }
+    }
+  ],
+  "prep": {
+    "items": ["준비물"],
+    "outfit": "의상",
+    "background": "촬영 배경",
+    "order": ["촬영 순서 1", "촬영 순서 2"],
+    "gear": ["장비"]
+  },
+  "outsourcing": { "shoot_script": "촬영 외주서 전문", "edit_script": "편집 외주서 전문" },
+  "edit_spec": {
+    "size": "9:16 · 1080×1920 · 30fps",
+    "main_font": "메인 폰트",
+    "accent_font": "강조 폰트",
+    "caption_rules": ["자막 규칙"],
+    "music": "배경음악",
+    "color": "색감",
+    "cut_transition": "컷·전환·속도",
+    "ending": "엔딩"
+  },
+  "review": {
+    "hook_checks": [{ "section": "첫 3초", "check": "체크 항목", "ok": true }],
+    "selling_point_steps": [{ "step": "1. 항목", "check": "확인 내용" }],
+    "references": [{
+      "account": "@레퍼런스",
+      "description": "레퍼런스 설명",
+      "cuts": [{ "cut": "1~2컷", "reference": "레퍼런스에서 한 일", "apply": "내 영상에 옮기기" }],
+      "link": "https://..."
+    }]
+  }
+}
+```
+
+### 채워 넣는 SQL 예시 (Supabase SQL Editor 또는 psql)
+
+```sql
+update public.reel_plans
+set plan = $json$
+{
+  "one_liner": "한 줄 요약",
+  "summary": { "core_message": "핵심 메시지" },
+  "script": [{ "no": 1, "time": "0.0~2.6초", "section": "훅", "line": "대사" }]
+}
+$json$::jsonb,
+    status = 'completed'          -- updated_at 은 트리거가 자동으로 갱신합니다
+where id = '기획안-uuid';
+```
+
+앱은 `requested` 상태의 기획안을 열어 두고 있어도, 위 UPDATE가 들어오면 Realtime으로 감지해
+자동으로 **완료됨** 배지와 기획안 탭을 보여 줍니다. (Realtime이 막힌 환경에서는 `새로고침` 버튼)
+
+## 4. 파일 구조
+
+```
+index.html                         화면 마크업 (로그인 게이트 + 앱 셸)
+css/styles.css                     화이트 + 라벤더(#6C5CE7) 디자인 · 반응형 · 인쇄 스타일
+js/config.js                       Supabase URL · publishable 키 · 테이블 · 세션 키
+js/auth.js                         Supabase Auth 로그인 게이트 (signInWithPassword · getSession · signOut)
+js/app.js                          홈 · 14단계 위자드 · 상세 3탭 뷰어 · 복사 · Realtime
+js/sample-plan.js                  [샘플] 기획안 (plan JSON 표준 예시)
+js/vendor/supabase-2.58.0.min.js   supabase-js v2 UMD 빌드 (MIT, 런타임 CDN 의존 없음)
+supabase_setup.sql                 테이블 · RLS(authenticated 전용) · 트리거 · Realtime
+```
+
+## 5. 참고
+
+- **로그인 없이는 아무것도 보이지 않습니다**: 세션 확인 전에는 `reel_plans`를 조회하지도 않고,
+  `html.is-locked` 상태로 앱을 화면에서 감춥니다. 서버 쪽에서도 RLS가 anon 키 접근을 거부합니다.
+- **비밀번호 재설정**은 Supabase 대시보드 → Authentication → Users 에서 하면 됩니다.
+- **샘플 지우기**: `js/sample-plan.js`를 비우면 홈의 샘플 카드가 자동으로 사라집니다.
+- **폰트**: Pretendard(CDN) → 없으면 시스템 폰트로 자연스럽게 대체됩니다.
+- 외부 CDN은 폰트 하나뿐이고, supabase-js는 저장소에 함께 들어 있습니다.
