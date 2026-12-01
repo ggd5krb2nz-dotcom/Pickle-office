@@ -116,6 +116,28 @@
       if (e.target.closest('[data-close]')) closeModal();
     });
   }
+  /* ── Realtime: 피클이 page_data 를 채우면 화면이 바로 바뀝니다 ── */
+  var lpChannel = null;
+  function watchLp() {
+    var cl = db();
+    if (!cl || lpChannel) return;
+    try {
+      lpChannel = cl.channel('studio-landing-pages')
+        .on('postgres_changes', { event: '*', schema: 'public', table: TABLE }, function (payload) {
+          var row = payload && payload.new ? payload.new : null;
+          var cur = st.current;
+          if (row && cur && !cur.local && row.id === cur.id) {
+            st.current = Object.assign({}, cur, row);
+            st.projects = st.projects.map(function (p) { return p.id === row.id ? st.current : p; });
+            if (st.active) render();
+            toast('피클이 페이지를 다듬었어요 · 새로고침 없이 반영했습니다');
+          }
+          loadProjects();
+        })
+        .subscribe();
+    } catch (e) { console.warn('[lp realtime]', e); }
+  }
+
   var publicBase = function () {
     try { return new URL('lp.html', location.href).href; } catch (e) { return 'lp.html'; }
   };
@@ -1167,8 +1189,11 @@
   /* 로그인/로그아웃에 맞춰 목록을 다시 읽습니다 */
   if (window.PickleAuth && window.PickleAuth.onChange) {
     window.PickleAuth.onChange(function (session) {
-      if (session) { loadProjects(); }
-      else { st.projects = []; st.loaded = false; }
+      if (session) { loadProjects(); watchLp(); }
+      else {
+        st.projects = []; st.loaded = false; st.current = null;
+        if (lpChannel) { try { lpChannel.unsubscribe(); } catch (e) {} lpChannel = null; }
+      }
     });
   }
 
