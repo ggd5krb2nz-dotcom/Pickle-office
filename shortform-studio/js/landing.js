@@ -5,7 +5,7 @@
    · 저장: Supabase public.landing_pages (status requested/completed/published)
            테이블이 아직 없으면 이 브라우저(localStorage)에만 보관합니다.
    · 공개 주소: lp.html?id=<uuid>  (로그인 없이 열리는 손님용 페이지)
-   · 레퍼런스 시안 4종은 lp.html?sample=pilates 처럼 로그인 없이도 열립니다.
+   · 레퍼런스 시안 12종은 lp.html?sample=pilates 처럼 로그인 없이도 열립니다.
    ───────────────────────────────────────────────────────────── */
 (function () {
   'use strict';
@@ -978,7 +978,7 @@
       h += '<div class="sflp-pub__actions"><button class="btn btn--primary btn--lg" data-lp="publish">공개하기</button></div>' +
         '<ul class="sflp-pub__notes">' +
           '<li>공개하면 <b>lp.html?id=…</b> 주소가 생기고, 로그인하지 않은 손님도 볼 수 있어요.</li>' +
-          '<li>공개 전에도 링크를 아는 사람은 볼 수 있으니, 준비가 끝난 뒤 공개해 주세요.</li>' +
+          '<li>공개하기 전에는 링크를 알아도 열리지 않아요. 준비가 끝나면 공개해 주세요.</li>' +
           '<li>고치기에서 내용을 바꾸고 다시 공개하면 바로 반영됩니다.</li>' +
         '</ul>';
     }
