@@ -193,6 +193,7 @@
       st.projects = (res.data || []).map(function (row) { return Object.assign({}, row, { local: false }); });
     }
     st.loaded = true;
+    syncCounts();
     render();
   }
 
@@ -260,17 +261,20 @@
         '<span' + (last ? ' class="crumbs__now"' : '') + '>' + esc(t) + '</span>';
     }).join('');
   }
+  function syncCounts() {
+    if (!lpNavCount) return;
+    var n = st.projects.length;
+    lpNavCount.hidden = !n;
+    lpNavCount.textContent = String(n);
+  }
+
   function render() {
     if (!st.active) return;
     if (window.StudioSetNav) {
       window.StudioSetNav(st.view === 'samples' || st.view === 'sample' ? 'lp-samples'
         : (st.view === 'projects' || st.view === 'project') ? 'lp-projects' : 'lp');
     }
-    if (lpNavCount) {
-      var n = st.projects.length;
-      lpNavCount.hidden = !n;
-      lpNavCount.textContent = String(n);
-    }
+    syncCounts();
     if (topCountEl) topCountEl.textContent = '랜딩 ' + st.projects.length;
     st.busy = st.busy || false;
     if (st.view === 'projects') renderProjects();
