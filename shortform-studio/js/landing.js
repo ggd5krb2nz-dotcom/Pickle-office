@@ -195,6 +195,10 @@
     var local = readLocal();
     var cl = db();
     if (!cl) {
+      /* 로그인 전에는 저장된 초안도 읽어 화면에 그리지 않습니다. */
+      if (window.PickleAuth && window.PickleAuth.required) {
+        st.projects = []; st.loaded = false; return;
+      }
       st.projects = local; st.loaded = true; render(); return;
     }
     var res = await cl.from(TABLE)
