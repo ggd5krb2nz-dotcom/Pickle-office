@@ -283,6 +283,7 @@
     state.current = item;
     state.tab = item.status === 'completed' && item.plan ? 'plan' : 'brief';
     state.detailError = '';
+    setNav('plans');
     setSidebar(false);
     render();
     mainEl.scrollTop = 0;
@@ -1083,7 +1084,7 @@
     if (S(prep.background)) pr.push(['촬영 배경', nl2br(prep.background)]);
     if (A(prep.order).length) {
       pr.push(['촬영 순서', '<ol class="bullets bullets--num">' + A(prep.order).map(function (x) {
-        return '<li>' + esc(S(O(x).text || x)) + '</li>';
+        return '<li>' + esc(S(O(x).text || x).replace(/^\s*\d+\s*[.)]\s*/, '')) + '</li>';
       }).join('') + '</ol>']);
     }
     if (A(prep.gear).length) {
