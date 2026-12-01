@@ -12,8 +12,8 @@
    ───────────────────────────────────────────────────────────── */
 
 window.PICKLE_OFFICE_CONFIG = {
-  SUPABASE_URL: "",
-  SUPABASE_ANON_KEY: "",
+  SUPABASE_URL: "https://ehhuplgtmjhqlzqbjput.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_ZI6Rmcw0GgwDtPjH8nUJgg_8NSZCtjl",
 
   // 테이블 이름 (schema.sql 기본값과 동일)
   TABLE: "messages"
