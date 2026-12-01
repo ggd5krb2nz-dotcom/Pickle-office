@@ -353,12 +353,12 @@
     window.scrollTo({ top: 0 });
   }
 
-  function openDetail(item) {
+  function openDetail(item, tab) {
     if (window.Landing) window.Landing.close();
     state.view = 'detail';
     state.currentId = item.id;
     state.current = item;
-    state.tab = item.status === 'completed' && item.plan ? 'plan' : 'brief';
+    state.tab = tab || (item.status === 'completed' && item.plan ? 'plan' : 'brief');
     state.detailError = '';
     setNav(item.sample ? 'sample' : 'plans');
     setSidebar(false);
@@ -368,10 +368,10 @@
     setHash(item.sample ? '#sample' : '#plan/' + encodeURIComponent(item.id));
   }
 
-  async function openPlanById(id) {
-    if (id === 'sample' && SAMPLE) { openDetail(Object.assign({}, SAMPLE)); return; }
+  async function openPlanById(id, tab) {
+    if (id === 'sample' && SAMPLE) { openDetail(Object.assign({}, SAMPLE), tab); return; }
     var local = state.plans.filter(function (p) { return p.id === id; })[0];
-    if (local) openDetail(local);
+    if (local) openDetail(local, tab);
     var fresh = await fetchPlan(id);
     if (fresh) {
       state.current = fresh;
@@ -434,7 +434,7 @@
         state.view = 'reels'; state.currentId = null; setNav('reels');
         if (window.ReelLibrary) window.ReelLibrary.render(); else renderHome();
       } else if (p[0] === 'plan' && p[1]) {
-        openPlanById(decodeURIComponent(p[1]));
+        openPlanById(decodeURIComponent(p[1]), p[2]);
       } else if (isLanding) {
         state.view = 'landing';
         setNav(raw.indexOf('landing-refs') === 0 ? 'lp-samples' : (raw.indexOf('landing-saved') === 0 ? 'lp-projects' : 'lp'));
