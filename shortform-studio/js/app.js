@@ -678,17 +678,20 @@
     { g: '무음 재생', t: '무음으로 처음부터 끝까지 봤을 때 자막만으로 내용이 이해된다' },
     { g: '세이프존', t: '상·하단 20%에는 로고·자막·핵심 피사체가 없다 (가운데 60%에 핵심)' },
     { g: '세이프존', t: '자막은 아래 22% 위치, 위 12%는 비어 있다' },
-    { g: '분량', t: '대본이 공백 제외 180~210자(30초 기준)이고, 소리 내어 읽으면 30초 안에 들어온다 (15초·60초는 같은 비율)' },
-    { g: '자막·말투', t: '화면 자막은 한 줄 10자 이내(최대 14자)이고, 한 화면에 두 줄을 넘지 않는다' },
     { g: '자막·말투', t: '대사 끝에 마침표가 없고, 접속어·상투적 마무리·AI 티 표현이 없다' },
     { g: '자막·말투', t: '한 영상에 메시지 1개, CTA 1개로 끝난다' },
-    { g: '자막·말투', t: '마지막 3초는 "팔로우하세요" 대신 팔로우하면 뭘 더 얻는지 말한다 (이득형 엔딩)' },
     { g: '사실', t: '숫자·금액·기간·퍼센트가 실제 확인된 값이다 (지어낸 수치 0건)' },
     { g: '사실', t: '후기·상담 사례가 실제 있었던 일이고, 스톡·예시 사진을 현장처럼 쓰지 않았다' },
     { g: '규정', t: '의료·법률·과장 표현 검수에서 경고 0건이다 (또는 대체 표현으로 바꿨다)' },
     { g: '납품', t: '9:16 · 1080×1920 · 30fps · 길이 ±0.3초, 자막본+무자막본+썸네일이 준비됐다' },
+    /* 아래 4개는 2026-12-02 추가 — 기존 항목 순서를 건드리지 않으려 뒤에 붙이고,
+       화면에서는 GROUP_ORDER 로 제자리에 보여 줍니다(저장된 체크 위치가 어긋나지 않게) */
+    { g: '분량', t: '대본이 공백 제외 180~210자(30초 기준)이고, 소리 내어 읽으면 30초 안에 들어온다 (15초·60초는 같은 비율)' },
+    { g: '자막·말투', t: '화면 자막은 한 줄 10자 이내(최대 14자)이고, 한 화면에 두 줄을 넘지 않는다' },
+    { g: '자막·말투', t: '마지막 3초는 "팔로우하세요" 대신 팔로우하면 뭘 더 얻는지 말한다 (이득형 엔딩)' },
     { g: '납품', t: '릴스 커버 제목 2개가 각 12자 이내로 준비됐다' }
   ];
+  var REVIEW_GROUPS = ['첫 3초', '무음 재생', '세이프존', '분량', '자막·말투', '사실', '규정', '납품'];
 
   function reviewKeys(item) {
     var rv = O(O((item || {}).plan).review);
@@ -1495,11 +1498,16 @@
 
   /* ── 탭 3 · 검수·레퍼런스 ───────────────────────────────── */
   function fixedReviewHtml() {
-    var groups = [];
-    FIXED_REVIEW.forEach(function (x, i) {
-      var last = groups[groups.length - 1];
-      if (!last || last.g !== x.g) groups.push({ g: x.g, items: [] });
-      groups[groups.length - 1].items.push({ i: i, x: x });
+    var items = FIXED_REVIEW.map(function (x, i) { return { i: i, x: x }; });
+    var groups = REVIEW_GROUPS.map(function (g) {
+      return { g: g, items: items.filter(function (it) { return it.x.g === g; }) };
+    }).filter(function (gr) { return gr.items.length; });
+    var known = REVIEW_GROUPS;
+    items.forEach(function (it) {
+      if (known.indexOf(it.x.g) >= 0) return;
+      var g = groups.filter(function (gr) { return gr.g === it.x.g; })[0];
+      if (g) g.items.push(it);
+      else groups.push({ g: it.x.g, items: [it] });
     });
     return '<section class="section"><div class="section__head"><h3>실전 검수 체크리스트</h3>' +
       '<span class="hint">첫 1초 · 무음 · 세이프존 · 분량 · 자막 · 사실 · 규정 · 납품</span></div>' +
