@@ -687,10 +687,11 @@ table.script-table td{ vertical-align:top; }
 .sc-line.is-editing{ background:#fff; box-shadow:0 0 0 2px #B7A9F6; }
 .sc-sec{ font-size:10.8px; font-weight:650; color:#A7A2BC; margin-top:4px; }
 .sc-role{ display:inline-block; font-size:11.2px; font-weight:700; color:#6E6A85; background:#F6F4FC; border:1px solid #ECE7FA; border-radius:7px; padding:2px 7px; white-space:nowrap; }
-.sc-cap{ margin-top:8px; padding:7px 9px; border-radius:9px; background:#FAF9FF; border:1px dashed #E4DDF8; }
+.sc-cap{ margin-top:6px; padding:5px 9px; border-radius:9px; background:#FAF9FF; border:1px dashed #E4DDF8; }
 .sc-cap__k{ font-size:10.4px; font-weight:800; color:#8B79F2; margin-right:4px; }
 .sc-cap__n{ font-size:10.6px; color:#9A94B3; font-weight:600; }
-.sc-cap__lines{ margin-top:4px; font-size:11.9px; line-height:1.5; color:#3B3752; font-weight:650; }
+.sc-cap__lines{ margin-top:3px; font-size:11.7px; line-height:1.55; color:#3B3752; font-weight:650; }
+.sc-cap__br{ color:#C9C3DC; font-weight:500; margin:0 1px; }
 .sc-foot{ display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-top:9px; padding:0 2px; font-size:12.2px; color:#6E6A85; }
 .sc-foot b{ color:#3B3752; }
 .sc-delta{ font-weight:700; color:#8B79F2; }

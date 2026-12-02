@@ -537,7 +537,7 @@ window.Studio3 = (function () {
         '<td class="sc-cell">' +
           '<div class="sc-line" data-scline="' + i + '" role="textbox" aria-label="장면 ' + (i + 1) + ' 대사 수정"' + (isSample ? ' aria-readonly="true"' : '') + '>' + esc(r.line) + '</div>' +
           '<div class="sc-cap" data-sccap="' + i + '"><span class="sc-cap__k">자막</span> <span class="sc-cap__n">' + ci.count + '자 · ' + ci.lines.length + '줄</span>' +
-            '<div class="sc-cap__lines">' + ci.lines.map(esc).join('<br>') + '</div></div>' +
+            '<div class="sc-cap__lines">' + ci.lines.map(esc).join(' <span class="sc-cap__br">/</span> ') + '</div></div>' +
         '</td>' +
       '</tr>';
     }).join('');
@@ -581,7 +581,7 @@ window.Studio3 = (function () {
         var n = cap.querySelector('.sc-cap__n');
         var l = cap.querySelector('.sc-cap__lines');
         if (n) n.textContent = ci.count + '자 · ' + ci.lines.length + '줄';
-        if (l) l.innerHTML = ci.lines.map(esc).join('<br>');
+        if (l) l.innerHTML = ci.lines.map(esc).join(' <span class="sc-cap__br">/</span> ');
       }
     });
   }
