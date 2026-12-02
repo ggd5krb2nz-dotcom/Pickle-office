@@ -10,7 +10,7 @@ window.LP_SAMPLES = {
     key: 'pilates',
     lpCat: 'beauty',
     label: '숨 필라테스',
-    toneLabel: '크림 내추럴',
+    toneLabel: '크림 소나무',
     industry: '운동·스튜디오',
     page: {
       version: 1,
@@ -53,7 +53,7 @@ window.LP_SAMPLES = {
     key: 'nail',
     lpCat: 'beauty',
     label: '손끝 네일',
-    toneLabel: '로지 뷰티',
+    toneLabel: '버건디 살롱',
     industry: '뷰티·네일',
     page: {
       version: 1,
@@ -96,7 +96,7 @@ window.LP_SAMPLES = {
     key: 'laundry',
     lpCat: 'life',
     label: '새하얀 세탁',
-    toneLabel: '클린 블루',
+    toneLabel: '클린 네이비',
     industry: '청소·이사·생활',
     page: {
       version: 1,
@@ -139,7 +139,7 @@ window.LP_SAMPLES = {
     key: 'frame09',
     lpCat: 'life',
     label: 'FRAME/09 스튜디오',
-    toneLabel: '모던 다크',
+    toneLabel: '매거진 블랙',
     industry: '사진관·웨딩',
     page: {
       version: 1,

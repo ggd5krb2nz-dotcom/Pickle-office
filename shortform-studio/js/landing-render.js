@@ -819,7 +819,7 @@ window.LPRender = (function () {
 '.lp--botanical .lp-badge,.lp--still .lp-badge{background:transparent}',
 '.lp--agency .lp-badge{background:rgba(108,92,231,.08);border-color:rgba(108,92,231,.18);color:#4B3BC4}',
 '/* ── 하단 고정 2분할 버튼 ── */',
-'.lp-bar .lp-bar-call{flex:0 0 auto;background:var(--card);color:var(--ink);border:1px solid var(--line);padding-left:16px;padding-right:16px}',
+'.lp a.lp-bar-call{flex:0 0 auto;background:var(--card);color:var(--ink);border:1px solid var(--line);padding-left:16px;padding-right:16px}',
 '.lp--checklist .lp-bar{background:#0E1B2E;border-top-color:#0E1B2E}',
 '.lp--checklist .lp-bar-name{color:#fff}',
 '.lp--checklist .lp-bar .lp-bar-call{background:#FFC93C;color:#0E1B2E;border-color:#FFC93C}',
