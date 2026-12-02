@@ -55,6 +55,12 @@ window.Studio3 = (function () {
     var p = pair.split('/');
     return S(w) + (hasBatchim(w) ? p[0] : p[1]);
   }
+  function josaRo(w) {
+    var s = S(w).trim();
+    var c = s.charCodeAt(s.length - 1);
+    var batchim = (c >= 0xAC00 && c <= 0xD7A3) ? (c - 0xAC00) % 28 : 0;
+    return S(w) + ((batchim === 0 || batchim === 8) ? '로' : '으로');
+  }
   function planOf(item) { return O((item || {}).plan); }
   function summaryOf(item) {
     var p = planOf(item);
@@ -420,7 +426,7 @@ window.Studio3 = (function () {
   /* ════════════════════════════════════════════════════════════
      ③ 대본 인라인 수정 표
      ════════════════════════════════════════════════════════════ */
-  var CPS = 7.0;          /* 초당 말하는 글자 수(공백 제외) */
+  var CPS = 7.6;          /* 초당 말하는 글자 수(공백 제외) */
   var CAPTION_MAX = 14;   /* 자막 한 줄 최대 글자 */
 
   function parseRange(v) {
@@ -464,7 +470,7 @@ window.Studio3 = (function () {
   }
   function estimateDur(line) {
     var n = S(line).replace(/\s/g, '').length;
-    return Math.max(1.2, Math.min(15, Math.round((n / CPS + 0.35) * 10) / 10));
+    return Math.max(1.2, Math.min(15, Math.round((n / CPS + 0.25) * 10) / 10));
   }
   function recalc(rows) {
     var t = 0;
@@ -602,6 +608,7 @@ window.Studio3 = (function () {
     if (item.sample) { API.toast('샘플은 읽기 전용이에요 · 내 기획안에서 고칠 수 있어요', { warn: true, ms: 3600 }); return; }
     if (el.classList.contains('is-editing')) return;
     el.dataset.origin = el.textContent;
+    try { el.__origScript = item.plan && item.plan.script ? JSON.parse(JSON.stringify(item.plan.script)) : null; } catch (e) { el.__origScript = null; }
     el.contentEditable = 'true';
     el.classList.add('is-editing');
     try {
@@ -642,7 +649,8 @@ window.Studio3 = (function () {
     var txt = S(el.textContent).replace(/\n+/g, ' ').trim();
     if (!txt) {
       el.textContent = el.dataset.origin || '';
-      if (item.plan && item.plan.script) { saveScript(item, 'quiet'); }
+      if (el.__origScript) item.plan.script = el.__origScript;
+      API.rerender();
       return;
     }
     liveEdit(el);
@@ -703,13 +711,13 @@ window.Studio3 = (function () {
     ],
     '공감형': [
       function (c) { return { line: c.subject + ' 알아보다가, 결국 제일 싼 것만 고르신 적 있으시죠?', screen: '매장 앞에서 잠깐 멈칫하는 손 인서트 + ' + c.subject + ' 클로즈업', caption: '다들 한 번은 그래요' }; },
-      function (c) { return { line: c.audienceShort + '이라면, ' + josa(c.subject, '을/를') + ' 앞에서 한 번은 망설이셨을 거예요.', screen: c.subject + '를 두 손으로 들어 비교하는 인서트', caption: '저도 망설였어요' }; },
+      function (c) { return { line: josa(c.audienceShort, '이라면/라면') + ', ' + josa(c.subject, '을/를') + ' 앞에서 한 번은 망설이셨을 거예요.', screen: c.subject + '를 두 손으로 들어 비교하는 인서트', caption: '저도 망설였어요' }; },
       function (c) { return { line: '사실 ' + josa(c.subject, '은/는') + ' 고르는 데 정답이 없어서, 더 망설여지죠.', screen: '여러 ' + c.subject + '를 늘어놓고 손이 멈추는 장면', caption: '정답이 없어서요' }; }
     ],
     '지적형': [
       function (c) { return { line: c.subject + ', 사실 ' + c.common + ' 문제가 아닙니다.', screen: c.subject + '의 ' + c.common + ' 쪽을 손으로 가리키는 인서트', caption: c.common + ' 문제가 아닙니다' }; },
-      function (c) { return { line: josa(c.subject, '은/는') + ' ' + c.common + '로 고르는 게 아닙니다. ' + c.criterion + '부터 보세요.', screen: c.criterion + '를 클로즈업으로 보여 주기', caption: c.criterion + '부터 보세요' }; },
-      function (c) { return { line: '좋은 ' + c.subject + '와 아닌 것, 사실 ' + (c.metric || c.criterion) + '에서 갈립니다.', screen: '두 ' + c.subject + '를 나란히 두고 차이를 짚기', caption: '여기서 갈립니다' }; }
+      function (c) { return { line: josa(c.subject, '은/는') + ' ' + josaRo(c.common) + ' 고르는 게 아닙니다. ' + c.criterion + '부터 보세요.', screen: josa(c.criterion, '을/를') + ' 클로즈업으로 보여 주기', caption: c.criterion + '부터 보세요' }; },
+      function (c) { return { line: '좋은 ' + josa(c.subject, '과/와') + ' 아닌 것, 사실 ' + (c.metric || c.criterion) + '에서 갈립니다.', screen: '두 ' + c.subject + '를 나란히 두고 차이를 짚기', caption: '여기서 갈립니다' }; }
     ],
     '수치형': [
       function (c) { return { line: (c.metric || '3가지') + ' — ' + josa(c.subject, '을/를') + ' 고를 때 이 숫자만 보세요.', screen: (c.metric || '3') + '를 큰 자막으로 띄우고 ' + c.subject + ' 클로즈업', caption: c.metric || '3가지만 보세요' }; },
@@ -717,7 +725,7 @@ window.Studio3 = (function () {
       function (c) { return { line: c.topicCore + '에 필요한 기준, ' + (c.metric || '딱 3개') + '입니다.', screen: '기준 3개를 카드처럼 하나씩 띄우기', caption: '기준 3개면 끝' }; }
     ],
     '비밀형': [
-      function (c) { return { line: c.brandShort + '가 ' + josa(c.subject, '을/를') + ' 고를 때만 쓰는 기준, 알려 드릴게요.', screen: '작업대 아래에서 ' + c.subject + '를 꺼내 보여 주는 손 인서트', caption: '아무도 안 알려 줌' }; },
+      function (c) { return { line: josa(c.brandShort, '이/가') + ' ' + josa(c.subject, '을/를') + ' 고를 때만 쓰는 기준, 알려 드릴게요.', screen: '작업대 아래에서 ' + c.subject + '를 꺼내 보여 주는 손 인서트', caption: '아무도 안 알려 줌' }; },
       function (c) { return { line: '아무도 안 알려 주는 ' + josa(c.subject, '을/를') + ' 보는 법, 3초면 됩니다.', screen: '카메라를 가까이 당겨 ' + c.criterion + '만 비추기', caption: '3초면 보입니다' }; },
       function (c) { return { line: josa(c.subject, '은/는') + ' ' + c.criterion + ' 하나로 갈립니다. 이건 잘 안 알려 주죠.', screen: c.criterion + '를 손끝으로 짚는 클로즈업', caption: '이것만 보세요' }; }
     ]
@@ -836,7 +844,7 @@ window.Studio3 = (function () {
     '공감형': function (c) { return '그럴 만해요. ' + josa(c.subject, '은/는') + ' 겉으로 티가 잘 안 나니까요.'; },
     '지적형': function (c) { return '기준이 ' + c.common + '에 맞춰져 있어서, 정작 ' + josa(c.criterion, '은/는') + ' 안 보이거든요.'; },
     '수치형': function (c) { return (c.metric || '숫자 3개') + '만 봐도 절반은 걸러집니다.'; },
-    '비밀형': function (c) { return c.brandShort + '는 ' + josa(c.criterion, '을/를') + ' 먼저 봅니다.'; }
+    '비밀형': function (c) { return josa(c.brandShort, '은/는') + ' ' + josa(c.criterion, '을/를') + ' 먼저 봅니다.'; }
   };
 
   function applyHook(idx) {
@@ -885,7 +893,7 @@ window.Studio3 = (function () {
     if (A(prep.items).length) out.push('· 준비물: ' + A(prep.items).map(function (x) { return S(O(x).text || x); }).join(', '));
     if (S(prep.outfit)) out.push('· 의상: ' + S(prep.outfit));
     if (S(prep.background)) out.push('· 배경: ' + S(prep.background));
-    if (A(prep.order).length) out.push('· 촬영 순서: ' + A(prep.order).map(function (x, i) { return (i + 1) + ') ' + S(O(x).text || x); }).join(' / '));
+    if (A(prep.order).length) out.push('· 촬영 순서: ' + A(prep.order).map(function (x, i) { return (i + 1) + ') ' + S(O(x).text || x).replace(/^\s*\d+\s*[.)]\s*/, ''); }).join(' / '));
     if (A(prep.gear).length) out.push('· 장비: ' + A(prep.gear).map(function (x) { return S(O(x).text || x); }).join(', '));
     out.push('· 장비 기준: 휴대폰 세로 고정 · 1배 렌즈 · 삼각대(또는 거치대) · 자연광 우선 · 마이크는 화면 밖 가까이');
     out.push('· 촬영 기준: 1080×1920 이상 · 30fps · 컷마다 3초 이상 여유 · 손/얼굴 프레임 확인');
@@ -983,7 +991,12 @@ window.Studio3 = (function () {
       numRe.lastIndex = 0;
       while ((m = numRe.exec(s.text))) {
         var v = S(m[0]).trim();
+        var at = m.index + v.length;
+        var keycap = s.text.charAt(at) === '\uFE0F' || s.text.charAt(at) === '\u20E3';
+        var unitless = /^\d[\d,.]*$/.test(v.replace(/\s+/g, ''));
         if (!/\d/.test(v) || v.length > 12) continue;
+        if (keycap) continue;
+        if (unitless && v.replace(/\D/g, '').length < 2) continue;
         var k = s.where + '|' + v;
         if (seen[k]) continue;
         seen[k] = 1;
@@ -1158,11 +1171,12 @@ window.Studio3 = (function () {
     if (e.key === 'Enter') { e.preventDefault(); el.blur(); }
     if (e.key === 'Escape') {
       e.preventDefault();
-      el.textContent = el.dataset.origin || '';
       var item = API.current();
-      if (item && item.plan) { liveEdit(el); saveScript(item, 'quiet'); }
+      if (item && item.plan && el.__origScript) { item.plan.script = el.__origScript; }
+      el.textContent = el.dataset.origin || '';
       el.classList.remove('is-editing');
       el.contentEditable = 'false';
+      API.rerender();
     }
   });
 

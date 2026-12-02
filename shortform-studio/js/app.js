@@ -353,6 +353,13 @@
     window.scrollTo({ top: 0 });
   }
 
+  /* 샘플은 화면에서만 연습 — 원본 객체를 건드리지 않게 깊은 복사 */
+  function sampleCopy() {
+    var c = Object.assign({}, SAMPLE);
+    try { c.plan = JSON.parse(JSON.stringify(SAMPLE.plan || {})); } catch (e) { c.plan = SAMPLE.plan; }
+    return c;
+  }
+
   function openDetail(item, tab) {
     if (window.Landing) window.Landing.close();
     state.view = 'detail';
@@ -369,7 +376,7 @@
   }
 
   async function openPlanById(id, tab) {
-    if (id === 'sample' && SAMPLE) { openDetail(Object.assign({}, SAMPLE), tab); return; }
+    if (id === 'sample' && SAMPLE) { openDetail(sampleCopy(), tab); return; }
     var local = state.plans.filter(function (p) { return p.id === id; })[0];
     if (local) openDetail(local, tab);
     var fresh = await fetchPlan(id);
@@ -427,7 +434,7 @@
         setNav('new'); render();
       } else if (p[0] === 'sample') {
         if (SAMPLE) {
-          state.view = 'detail'; state.currentId = 'sample'; state.current = Object.assign({}, SAMPLE);
+          state.view = 'detail'; state.currentId = 'sample'; state.current = sampleCopy();
           state.tab = 'plan'; setNav('sample'); render();
         } else { state.view = 'home'; setNav('home'); render(); }
       } else if (p[0] === 'reels') {
@@ -1129,7 +1136,7 @@
         '<button class="btn btn--line" data-act="copy-script">대본 복사</button>' +
         '<button class="btn btn--line" data-act="copy-caption">캡션+태그</button>' +
         '<button class="btn btn--line" data-act="open-spec">외주서 · 규격</button>' +
-        '<button class="btn btn--line" data-act="open-outsourcing">외구서 보기</button>' +
+        '<button class="btn btn--line" data-act="open-outsourcing">외주서 보기</button>' +
       '</div>' +
     '</section>';
 
@@ -1565,7 +1572,7 @@
     switch (act) {
       case 'new': startWizard(); break;
       case 'sample':
-        if (SAMPLE) openDetail(Object.assign({}, SAMPLE));
+        if (SAMPLE) openDetail(sampleCopy());
         else toast('샘플이 없어요', { warn: true });
         break;
       case 'open-saved': goPlans(); break;
@@ -1724,7 +1731,7 @@
       var n = b.getAttribute('data-nav');
       if (n === 'home') { goHome(); }
       else if (n === 'plans') { goPlans(); }
-      else if (n === 'sample') { if (SAMPLE) openDetail(Object.assign({}, SAMPLE)); }
+      else if (n === 'sample') { if (SAMPLE) openDetail(sampleCopy()); }
       else if (n === 'lp') {
         state.view = 'landing';
         setNav('lp');
