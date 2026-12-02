@@ -503,7 +503,8 @@
     {
       key: 'selling', q: '우리만의 진짜 강점은 무엇인가요?',
       hint: '"친절해요"보다 "1호에 딸기 20개", "6년째 같은 자리"처럼 숫자와 근거가 훨씬 세요.',
-      type: 'textarea', placeholder: '예) 아침 7시 시장에서 직접 고른 딸기, 1호 한 판에 20개, 동물성 크림 100%'
+      type: 'textarea', placeholder: '예) 아침 7시 시장에서 직접 고른 딸기, 1호 한 판에 20개, 동물성 크림 100%',
+      suggests: ['직접 고른 재료', '숫자로 보여 주는 기준', '실제 후기·사례', '당일 작업', '견적 전부 공개', 'A/S 보증']
     },
     {
       key: 'hook', q: '첫 3초는 어떤 방식으로 잡을까요?',
@@ -532,7 +533,7 @@
       key: 'sources', q: '촬영할 수 있는 장소와 소스는요?',
       hint: '있는 것만 적어 주세요. 없는 건 피클이 대체 장면으로 짜 드려요.',
       type: 'textarea', placeholder: '예) 작업대, 매장 전경, 제품 클로즈업, 카톡 화면',
-      suggests: ['작업대', '매장 전경', '제품 클로즈업', '손 인서트', '카톡 화면', '계약서·서류', '시장·재료']
+      suggests: ['실제 제품 사진', '매장 전경', '작업대', '손 인서트', '제품 클로즈업', '카톡 화면', '계약서·서류', '고객 후기 화면', '시장·재료']
     },
     {
       key: 'cta', q: '마지막에 어떤 행동을 유도할까요?',
@@ -777,6 +778,7 @@
     if (p.sample) meta.push('<span class="pill pill--sample">샘플</span>');
     if (p.sample) meta.push('<span>화면 미리보기용</span>');
     else if (p.created_at) meta.push('<span>' + fmtDay(p.created_at) + ' 요청</span>');
+    if (!p.sample && window.Studio3) meta.push(window.Studio3.progressMini(p));
     if (p.updated_at && p.status === 'completed') meta.push('<span>' + fmtDate(p.updated_at) + ' 완성</span>');
     return '<button class="plan-item" data-plan="' + esc(p.id) + '">' +
       '<span class="plan-item__thumb">' + esc(thumb) + '</span>' +
@@ -791,6 +793,7 @@
   /* ── 위자드 ──────────────────────────────────────────────── */
   function renderWizard() {
     setCrumbs(['새 기획안', (state.wizard.step + 1) + '/' + STEPS.length]);
+    window.StudioWizardAnswers = state.wizard.answers;
     var step = STEPS[state.wizard.step];
     var idx = state.wizard.step;
     var pct = Math.round(((idx + 1) / STEPS.length) * 100);
@@ -849,6 +852,11 @@
 
   function stepBodyHtml(step) {
     var v = answerOf(step);
+
+    /* 선택지 카드 · 직접 입력 · 말로 하기 (3단계 모듈) */
+    if (step.type !== 'final' && window.Studio3) {
+      return window.Studio3.wizardBody(step, v);
+    }
 
     if (step.type === 'choice') {
       return '<div class="choices' + (step.options.length > 3 ? ' choices--grid' : '') + '">' +
@@ -1019,6 +1027,7 @@
     var tabs = [
       ['plan', '기획안'],
       ['shoot', '촬영·편집'],
+      ['spec', '외주서·규격'],
       ['review', '검수·레퍼런스'],
       ['brief', '요청 내용']
     ].filter(function (t) { return t[0] !== 'brief' || item.brief; });
@@ -1053,6 +1062,7 @@
     html += '<div class="tab-body">';
     if (state.tab === 'plan') html += planTabHtml(item);
     else if (state.tab === 'shoot') html += shootTabHtml(item);
+    else if (state.tab === 'spec') html += (window.Studio3 ? window.Studio3.specTab(item) : shootTabHtml(item));
     else if (state.tab === 'review') html += reviewTabHtml(item);
     else html += briefTabHtml(item);
     html += '</div></div>';
@@ -1070,6 +1080,7 @@
     }).join('');
 
     return '<div class="waiting">' +
+      (window.Studio3 ? window.Studio3.progressHtml(item) : '') +
       '<div class="waiting__card">' +
         '<div class="waiting__spinner" aria-hidden="true"></div>' +
         '<div>' +
@@ -1116,10 +1127,14 @@
           ? '<button class="btn btn--primary" disabled aria-disabled="true" title="샘플은 읽기 전용입니다">사장님께 보내기 · 샘플 잠금</button>'
           : '<button class="btn btn--primary" data-act="copy-boss">사장님께 보내기</button>') +
         '<button class="btn btn--line" data-act="copy-script">대본 복사</button>' +
-        '<button class="btn btn--line" data-act="copy-caption">캡션 복사</button>' +
-        '<button class="btn btn--line" data-act="open-outsourcing">외주서 보기</button>' +
+        '<button class="btn btn--line" data-act="copy-caption">캡션+태그</button>' +
+        '<button class="btn btn--line" data-act="open-spec">외주서 · 규격</button>' +
+        '<button class="btn btn--line" data-act="open-outsourcing">외구서 보기</button>' +
       '</div>' +
     '</section>';
+
+    /* 5단계 생성 진행 표시 (완성·진행 공통) */
+    if (window.Studio3) h += window.Studio3.progressHtml(item, { compact: true });
 
     /* 요약 섹션 */
     var rows = [];
@@ -1189,48 +1204,21 @@
         }).join('') + '</div></section>';
     }
 
-    /* 훅 후보 */
-    var hooks = A(p.hook_candidates);
-    if (hooks.length) {
-      h += '<section class="section"><div class="section__head"><h3>훅 후보 비교</h3><span class="hint">첫 3초만 바꿔 다시 찍어도 됩니다</span></div>' +
-        '<div class="hook-grid">' + hooks.map(function (x) {
-          x = (typeof x === 'string') ? { line: x } : O(x);
-          var pick = !!x.picked;
-          return '<article class="hook' + (pick ? ' is-pick' : '') + '">' +
-            '<div class="hook__top"><span class="hook__type">' + esc(S(x.type) || '훅') + '</span>' +
-              (pick ? '<span class="pill pill--ok" style="margin-left:auto"><i class="pill__dot"></i>적용됨</span>' : '') + '</div>' +
-            '<p class="hook__line">' + nl2br(S(x.line)) + '</p>' +
-            '<div class="hook__meta">' +
-              (S(x.screen) ? '<div><b>화면</b> · ' + esc(S(x.screen)) + '</div>' : '') +
-              (S(x.caption) ? '<div><b>자막</b> · ' + esc(S(x.caption)) + '</div>' : '') +
-            '</div>' +
-            (S(x.line) ? '<button class="btn btn--line btn--sm" data-copy="' + esc(x.line) + '">이 훅 복사</button>' : '') +
-          '</article>';
-        }).join('') + '</div></section>';
-    }
+    /* 훅 바꾸기 · 5유형 비교표 (3단계 모듈) */
+    if (window.Studio3) h += window.Studio3.hookPanel(item);
 
-    /* 대본 */
-    var script = A(p.script);
-    if (script.length) {
-      h += '<section class="section"><div class="section__head"><h3>대본</h3>' +
-        '<button class="btn btn--soft btn--sm" data-act="copy-script">대본 복사</button></div>' +
-        '<div class="table-wrap script"><div class="table-scroll"><table class="data">' +
-        '<thead><tr><th style="width:44px">#</th><th style="width:126px">구간 · 시간</th><th>대사</th></tr></thead><tbody>' +
-        script.map(function (s, i) {
-          s = (typeof s === 'string') ? { line: s } : O(s);
-          var no = S(s.no) || String(i + 1);
-          var time = [S(s.time), S(s.section)].filter(Boolean).join(' · ');
-          return '<tr><td class="no">' + esc(no) + '</td><td class="time">' + esc(time) + '</td>' +
-            '<td><div class="lines">' + nl2br(S(s.line || s.text || s.dialogue)) + '</div></td></tr>';
-        }).join('') + '</tbody></table></div></div></section>';
-    }
+    /* 대본 표 · 대사 클릭 인라인 수정 (3단계 모듈) */
+    if (window.Studio3) h += window.Studio3.scriptTable(item);
 
     /* 캡션 · 해시태그 */
     var caption = S(p.caption);
     var tags = A(p.hashtags);
     if (caption || tags.length) {
       h += '<section class="section"><div class="section__head"><h3>캡션 · 해시태그</h3>' +
-        '<button class="btn btn--soft btn--sm" data-act="copy-caption">캡션 복사</button></div>' +
+        '<button class="btn btn--soft btn--sm" data-act="copy-caption">캡션+태그 복사</button>' +
+        (caption ? '<button class="btn btn--line btn--sm" data-act="copy-caption-only">캡션만</button>' : '') +
+        (tags.length ? '<button class="btn btn--line btn--sm" data-act="copy-tags">해시태그만</button>' : '') +
+        '</div>' +
         '<div class="captionbox">' +
           (caption ? '<div class="captionbox__text">' + nl2br(caption) + '</div>' : '') +
           (tags.length ? '<div class="tags">' + tags.map(function (t) {
@@ -1560,10 +1548,13 @@
       var val = t.getAttribute('data-suggest');
       var f = mainEl.querySelector('[data-field="' + st.key + '"]');
       if (f) {
-        if (st.type === 'textarea') f.value = f.value.trim() ? f.value.trim() + ', ' + val : val;
+        var cur = f.value.trim();
+        if (st.type === 'textarea' && cur && cur.indexOf(val) < 0) f.value = cur + ', ' + val;
         else f.value = val;
         state.wizard.answers[st.key] = f.value;
         f.focus();
+        try { f.setSelectionRange(f.value.length, f.value.length); } catch (err) {}
+        f.dispatchEvent(new Event('input', { bubbles: true }));
       }
       return;
     }
@@ -1611,6 +1602,23 @@
       case 'copy-caption':
         copyText(captionText(state.current || {}), '캡션과 해시태그를 복사했어요');
         break;
+      case 'copy-caption-only':
+        copyText(S(O((state.current || {}).plan).caption), '캡션만 복사했어요');
+        break;
+      case 'copy-tags': {
+        var tags = A(O((state.current || {}).plan).hashtags).map(function (t) {
+          var v = S(O(t).tag || t);
+          return v.charAt(0) === '#' ? v : '#' + v;
+        }).join(' ');
+        copyText(tags, '해시태그만 복사했어요');
+        break;
+      }
+      case 'open-spec':
+        state.tab = 'spec';
+        renderDetail();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        break;
+      case 'go-saved': goPlans(); break;
       case 'copy-boss':
         if ((state.current || {}).sample) { toast('샘플은 읽기 전용이에요 · 보내기는 내 기획안에서만 됩니다', { warn: true }); break; }
         openModal({
@@ -1838,6 +1846,39 @@
   };
 
   /* ── 시작 ────────────────────────────────────────────────── */
+  /* ── 기획안 저장(대본·훅 수정 반영) ─────────────────────── */
+  async function savePlanItem(item) {
+    var target = item || state.current;
+    if (!target || target.sample || !target.id) return false;
+    if (!target.plan) return false;
+    var cl = db();
+    if (!cl) { toast('로그인이 필요해요', { warn: true }); return false; }
+    var res = await cl.from(TABLE).update({ plan: target.plan }).eq('id', target.id).select('id,updated_at').maybeSingle();
+    if (res.error) {
+      var d = describeDbError(res.error);
+      toast(d.text, { warn: true, ms: 5200 });
+      return false;
+    }
+    if (res.data && res.data.updated_at) target.updated_at = res.data.updated_at;
+    var idx = state.plans.findIndex(function (p) { return p.id === target.id; });
+    if (idx >= 0) state.plans[idx] = target;
+    return true;
+  }
+
+  /* ── 3단계 모둘(선택지 카드·진행 표시·대본 표·훅·외주서) ── */
+  if (window.Studio3) {
+    window.Studio3.init({
+      toast: toast,
+      copyText: copyText,
+      openModal: openModal,
+      closeModal: closeModal,
+      current: function () { return state.current; },
+      rerender: function () { if (state.view === 'detail') renderDetail(); else render(); },
+      savePlan: savePlanItem,
+      goSaved: goPlans
+    });
+  }
+
   function boot() {
     var auth = window.PickleAuth;
     if (!auth) { console.warn('[app] auth 모듈 없음'); return; }
