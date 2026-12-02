@@ -883,7 +883,7 @@ window.LPRender = (function () {
 'body.lp{overflow-x:hidden}',
 '.lp-poster{position:relative;margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);width:100vw;display:flex;align-items:flex-end;min-height:clamp(330px,56vh,620px);overflow:hidden;isolation:isolate;background:#141210;color:#fff}',
 '.lp-poster__img{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;object-position:50% 42%}',
-'.lp-poster::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(var(--scrim),0) 0%,rgba(var(--scrim),.06) 20%,rgba(var(--scrim),.34) 38%,rgba(var(--scrim),.66) 56%,rgba(var(--scrim),.9) 76%,rgba(var(--scrim),.99) 100%)}',
+'.lp-poster::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(var(--scrim),0) 0%,rgba(var(--scrim),.1) 18%,rgba(var(--scrim),.45) 36%,rgba(var(--scrim),.78) 58%,rgba(var(--scrim),.95) 80%,rgba(var(--scrim),1) 100%)}',
 '.lp-poster__in{position:relative;z-index:1;width:100%;max-width:720px;margin:0 auto;padding:78px 24px 30px;display:flex;flex-direction:column;align-items:flex-start}',
 '.lp-poster__eyebrow{font-size:11px;font-weight:700;letter-spacing:.16em;line-height:1.5;color:rgba(255,255,255,.82);text-transform:uppercase}',
 '.lp-poster__name{margin-top:10px;font-family:var(--font-title);font-size:clamp(30px,5.2vw,46px);line-height:1.16;letter-spacing:-.035em;font-weight:700;color:#fff;text-shadow:0 2px 20px rgba(0,0,0,.34);word-break:keep-all}',
@@ -902,6 +902,12 @@ window.LPRender = (function () {
 '.lp-close__grid--plain{grid-template-columns:1fr}',
 '/* ① 에디토리얼 — 크림·명조 (필라테스·스튜디오) */',
 '.lp--editorial{--poster-btn:#22483C;--poster-btn-ink:#F7F3E7}',
+'/* 사진 아래로 크림이 번지며 글씨가 그 위에 놓입니다 (사진 → 글씨 한 덩어리) */',
+'[data-theme="cream"] .lp-poster--editorial::after{background:linear-gradient(180deg,rgba(24,21,16,.34) 0%,rgba(24,21,16,.12) 16%,rgba(251,247,241,0) 28%,rgba(251,247,241,.88) 52%,rgba(251,247,241,1) 70%)}',
+'[data-theme="cream"] .lp-poster--editorial .lp-poster__eyebrow{color:#7C7060}',
+'[data-theme="cream"] .lp-poster--editorial .lp-poster__name{color:#2B2620;text-shadow:none}',
+'[data-theme="cream"] .lp-poster--editorial .lp-poster__tag{color:#4D4537;text-shadow:none}',
+'[data-theme="cream"] .lp-poster--editorial .lp-poster__chip{color:#3A3428;border-color:rgba(58,52,40,.3);background:rgba(255,255,255,.6)}',
 '.lp--editorial .lp-poster__name{font-size:clamp(32px,5.6vw,50px);font-weight:700;letter-spacing:-.045em;line-height:1.14}',
 '.lp--editorial .lp-poster__eyebrow{color:rgba(255,252,245,.76);letter-spacing:.2em}',
 '.lp--editorial .lp-poster__chip{border-radius:2px;background:rgba(255,255,255,.08);font-weight:600}',
@@ -1391,6 +1397,7 @@ window.LPRender = (function () {
         '.lp-poster__tag{font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}' +
         '.lp-poster__quote{font-size:19px;line-height:1.5}' +
         '.lp--review .lp-poster__tag{display:none}' +
+        '.lp--review .lp-poster__eyebrow{display:none}' +
         '.lp-poster__brand{font-size:13px}' +
         '.lp-poster__cta .lp-btn{padding:10px 14px;font-size:12.5px}' +
         '.lp-poster__chip{font-size:10.5px;padding:3px 9px}' +
