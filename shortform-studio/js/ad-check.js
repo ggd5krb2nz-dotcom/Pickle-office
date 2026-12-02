@@ -127,6 +127,8 @@ window.AdCheck = (function () {
       id: 'hype-percent', cat: 'hype', level: 1, term: '근거 없는 %',
       re: /\d+(?:\.\d+)?\s*%/g,
       needCtx: /만족|재방문|개선|효과|상승|증가|감소|할인|적립|보습|탄력|모공|주름|재생|완화|성공률|전환|매출|절감/,
+      /* 습도·온도·비율·화면 규격 같은 사실 값은 효과 주장이 아니므로 뺍니다 */
+      skipCtx: /습도|온도|농도|비율|함량|배율|속도|확대|줌|프레임|화면|자막|위치|볼륨|밝기|조도|용량/,
       why: '효과·만족·할인을 %로 말할 때는 측정 근거와 기준을 함께 밝혀야 합니다.',
       alts: ['세 명 중 두 명(실제 기준)', '체감이 컸어요', '근거 수치와 기준을 함께']
     },
@@ -188,6 +190,10 @@ window.AdCheck = (function () {
           var idx = seg.offset + m.index;
           if (rule.ctx && !rule.ctx.test(sentence)) continue;
           if (rule.needCtx && !rule.needCtx.test(sentence)) continue;
+          if (rule.skipCtx) {
+            var near = sentence.slice(Math.max(0, m.index - 14), m.index + m[0].length + 14);
+            if (rule.skipCtx.test(near)) continue;
+          }
           var key = rule.id + '|' + idx + '|' + m[0];
           if (seen[key]) continue;
           seen[key] = 1;
