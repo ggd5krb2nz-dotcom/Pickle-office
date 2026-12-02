@@ -435,7 +435,7 @@
 
   /* 실제 페이지를 그대로 축소해 보여 주는 미니 프리뷰 (색 박스 대신) */
   function liveThumb(page, size) {
-    var doc = R.docHtml(page, { noindex: true, baseUrl: location.href });
+    var doc = R.docHtml(page, { noindex: true, mini: true, baseUrl: location.href });
     var src = doc.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
     return '<span class="sflp-live' + (size === 'lg' ? ' sflp-live--lg' : '') + '">' +
       '<iframe class="sflp-live__frame" title="' + esc(page.name) + ' 실제 페이지 미리보기" aria-hidden="true" tabindex="-1" loading="lazy" scrolling="no" srcdoc="' + src + '"></iframe>' +
