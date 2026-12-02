@@ -656,7 +656,7 @@ window.ReelAnalyze = (function () {
         has(a.verdict) ? '<p class="rare-verdict">' + nl2br(a.verdict) + '</p>' : MISS('아직 한 줄 결론을 정리하지 않았어요. 영상을 보면 채워 드립니다.'),
         { missing: !has(a.verdict) }) +
       sec('07', '업종별로 바꿔 쓸 수 있는 기획안 초안', draftBlock(a, item, function () { return 'data-rref-plan="' + esc(r.id) + '"'; }), { missing: false }) +
-      (has(r.tip) ? '<div class="rare-tipbox"><b>내 업종에 적용한다면</b><p>' + nl2br(r.tip) + '</p></div>' : '');
+      (has(r.tip) && !(a.drafts[0] && S(a.drafts[0].angle) === S(r.tip)) ? '<div class="rare-tipbox"><b>내 업종에 적용한다면</b><p>' + nl2br(r.tip) + '</p></div>' : '');
   }
 
   /* ── 이벤트 ────────────────────────────────────────────────── */
