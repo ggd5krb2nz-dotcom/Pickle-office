@@ -904,7 +904,7 @@ window.LPRender = (function () {
 '/* ① 에디토리얼 — 크림·명조 (필라테스·스튜디오) */',
 '.lp--editorial{--poster-btn:#22483C;--poster-btn-ink:#F7F3E7}',
 '/* 사진 아래로 크림이 번지며 글씨가 그 위에 놓입니다 (사진 → 글씨 한 덩어리) */',
-'[data-theme="cream"] .lp-poster--editorial::after{background:linear-gradient(180deg,rgba(24,21,16,.34) 0%,rgba(24,21,16,.12) 16%,rgba(251,247,241,0) 28%,rgba(251,247,241,.94) 46%,rgba(251,247,241,1) 62%)}',
+'[data-theme="cream"] .lp-poster--editorial::after{background:linear-gradient(180deg,rgba(24,21,16,.34) 0%,rgba(24,21,16,.12) 14%,rgba(251,247,241,0) 26%,rgba(251,247,241,.97) 42%,rgba(251,247,241,1) 50%)}',
 '[data-theme="cream"] .lp-poster--editorial .lp-poster__eyebrow{color:#7C7060}',
 '[data-theme="cream"] .lp-poster--editorial .lp-poster__name{color:#2B2620;text-shadow:none}',
 '[data-theme="cream"] .lp-poster--editorial .lp-poster__tag{color:#4D4537;text-shadow:none}',
@@ -917,6 +917,7 @@ window.LPRender = (function () {
 '.lp--editorial .lp-ed-photo{margin:0 -24px;border-radius:0;aspect-ratio:16/9}',
 '/* ② 감성 리뷰 — 버건디·명조 (네일·뷰티) */',
 '.lp--review{--poster-btn:#F2A7B6;--poster-btn-ink:#3D1520}',
+'[data-theme="rose"] .lp-poster--review::after{background:linear-gradient(180deg,rgba(var(--scrim),.06) 0%,rgba(var(--scrim),.24) 20%,rgba(var(--scrim),.64) 40%,rgba(var(--scrim),.9) 60%,rgba(var(--scrim),.98) 80%,rgba(var(--scrim),1) 100%)}',
 '.lp--review .lp-poster__eyebrow{color:rgba(252,235,236,.62);letter-spacing:.22em;font-size:10px}',
 '.lp--review .lp-poster__brand{font-family:var(--font-title);font-weight:700;font-size:15px;letter-spacing:.16em;color:rgba(252,235,236,.84)}',
 '.lp--review .lp-poster__quote{margin-top:12px;font-family:var(--font-title);font-size:clamp(23px,3.6vw,31px);line-height:1.56;font-weight:700;letter-spacing:-.03em;color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.28);white-space:pre-line}',
@@ -1397,7 +1398,8 @@ window.LPRender = (function () {
       (opts.mini ? '<style>.lp-bar{display:none!important}body.lp{padding-bottom:24px}' +
         '.lp-poster{min-height:100vh}.lp-poster__in{padding:26px 18px 16px}' +
         '.lp-poster__tag{font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}' +
-        '.lp-poster__quote{font-size:19px;line-height:1.5}' +
+        '.lp-poster__quote{font-size:17px;line-height:1.45}' +
+        '.lp--review .lp-poster__from{font-size:10.5px;margin-top:6px}' +
         '.lp--review .lp-poster__tag{display:none}' +
         '.lp--review .lp-poster__eyebrow{display:none}' +
         '.lp-poster__brand{font-size:13px}' +
