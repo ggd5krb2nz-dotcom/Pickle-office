@@ -944,7 +944,7 @@ window.Studio3 = (function () {
     if (S(sp.main_font)) rows.push(['메인 폰트', S(sp.main_font)]);
     if (S(sp.accent_font)) rows.push(['강조 폰트', S(sp.accent_font)]);
     if (A(sp.caption_rules).length) rows.push(['자막 규칙', A(sp.caption_rules).map(function (x) { return S(O(x).text || x); }).join(' / ')]);
-    rows.push(['자막 위치', '아래에서 22% · 위쪽 12%는 비움 · 한 줄 5~7자(최대 14자) · 말 시작 +0.1초 등장']);
+    else rows.push(['자막 규칙', '아래에서 22% · 위쪽 12%는 비움 · 한 줄 5~7자(최대 14자) · 말 시작 +0.1초 등장']);
     var th = O(p.thumbnail_guide);
     if (S(th.text) || S(th.note)) rows.push(['썸네일 규칙', [S(th.text).replace(/\n/g, ' / '), S(th.note)].filter(Boolean).join(' — ')]);
     if (S(sp.cut_transition)) rows.push(['컷·전환', S(sp.cut_transition)]);
