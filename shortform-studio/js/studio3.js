@@ -928,10 +928,17 @@ window.Studio3 = (function () {
     if (!body) {
       body = head + '\n■ 촬영 준비 · 장비 기준\n' + shootPrepLines(item) + '\n\n■ 장면별 촬영\n' + (shootScenesText(item) || '(장면 정보 없음)') +
         '\n\n■ 주의\n· 얼굴·몸·반사된 얼굴이 프레임에 들어오면 다시 찍기\n· 손목은 단색 소매, 시계·반지 없이\n· 현장음 그대로, 보정 없이 원본 전달\n\n■ 납기: 촬영일로부터 1일 이내 / 전달: 클라우드 링크(원본)';
-    } else if (body.indexOf('촬영 준비') < 0 && body.indexOf('장비') < 0) {
-      body += '\n\n■ 촬영 준비 · 장비 기준\n' + shootPrepLines(item);
     }
     return body;
+  }
+
+  /* 복사할 때만 준비·장비 기준을 빠짐없이 뒤에 붙입니다(화면에서는 위에 따로 보여 줌) */
+  function shootCopyText(item) {
+    var t = shootSheetText(item);
+    if (t.indexOf('장비 기준') < 0 && t.indexOf('준비물') < 0) {
+      t += '\n\n■ 촬영 준비 · 장비 기준\n' + shootPrepLines(item);
+    }
+    return t;
   }
 
   function editSpecRows(item) {
@@ -939,7 +946,7 @@ window.Studio3 = (function () {
     var p = planOf(item);
     var rows = [];
     if (S(sp.size)) rows.push(['규격', S(sp.size)]);
-    rows.push(['납품 규격', '1080×1920 · 30fps · H.264(MP4) · ' + lengthSec(item) + '.0초(±0.3초) · 파일명 ' + (S(item.title) || 'reels').replace(/[\\/:*?"<>|]/g, '').slice(0, 24) + '_v1.mp4']);
+    rows.push(['납품 규격', '1080×1920 · 30fps · H.264(MP4) · ' + lengthSec(item) + '.0초(±0.3초) · 파일명 ' + (S(item.title) || 'reels').replace(/[\\/:*?"<>|·]/g, '').replace(/\s+/g, '_').slice(0, 30) + '_v1.mp4']);
     rows.push(['납품물', '자막 있는 본편 1개 + 자막 없는 버전 1개 + 썸네일 1장']);
     if (S(sp.main_font)) rows.push(['메인 폰트', S(sp.main_font)]);
     if (S(sp.accent_font)) rows.push(['강조 폰트', S(sp.accent_font)]);
@@ -1103,10 +1110,10 @@ window.Studio3 = (function () {
   }
 
   function copyPayload(kind, item) {
-    if (kind === 'shoot') return shootSheetText(item);
+    if (kind === 'shoot') return shootCopyText(item);
     if (kind === 'edit') return editSheetText(item);
     if (kind === 'claims') return claimsText(item);
-    if (kind === 'all') return shootSheetText(item) + '\n\n' + editSheetText(item) + '\n\n' + claimsText(item);
+    if (kind === 'all') return shootCopyText(item) + '\n\n' + editSheetText(item) + '\n\n' + claimsText(item);
     return '';
   }
 
