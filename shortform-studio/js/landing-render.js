@@ -903,11 +903,12 @@ window.LPRender = (function () {
 '/* ① 에디토리얼 — 크림·명조 (필라테스·스튜디오) */',
 '.lp--editorial{--poster-btn:#22483C;--poster-btn-ink:#F7F3E7}',
 '/* 사진 아래로 크림이 번지며 글씨가 그 위에 놓입니다 (사진 → 글씨 한 덩어리) */',
-'[data-theme="cream"] .lp-poster--editorial::after{background:linear-gradient(180deg,rgba(24,21,16,.34) 0%,rgba(24,21,16,.12) 16%,rgba(251,247,241,0) 28%,rgba(251,247,241,.88) 52%,rgba(251,247,241,1) 70%)}',
+'[data-theme="cream"] .lp-poster--editorial::after{background:linear-gradient(180deg,rgba(24,21,16,.34) 0%,rgba(24,21,16,.12) 16%,rgba(251,247,241,0) 28%,rgba(251,247,241,.94) 46%,rgba(251,247,241,1) 62%)}',
 '[data-theme="cream"] .lp-poster--editorial .lp-poster__eyebrow{color:#7C7060}',
 '[data-theme="cream"] .lp-poster--editorial .lp-poster__name{color:#2B2620;text-shadow:none}',
 '[data-theme="cream"] .lp-poster--editorial .lp-poster__tag{color:#4D4537;text-shadow:none}',
 '[data-theme="cream"] .lp-poster--editorial .lp-poster__chip{color:#3A3428;border-color:rgba(58,52,40,.3);background:rgba(255,255,255,.6)}',
+'.lp .lp-poster--editorial a.lp-btn--ghost{background:rgba(255,255,255,.72);color:#2B2620;border-color:rgba(43,38,32,.32)}',
 '.lp--editorial .lp-poster__name{font-size:clamp(32px,5.6vw,50px);font-weight:700;letter-spacing:-.045em;line-height:1.14}',
 '.lp--editorial .lp-poster__eyebrow{color:rgba(255,252,245,.76);letter-spacing:.2em}',
 '.lp--editorial .lp-poster__chip{border-radius:2px;background:rgba(255,255,255,.08);font-weight:600}',
@@ -1400,6 +1401,7 @@ window.LPRender = (function () {
         '.lp--review .lp-poster__eyebrow{display:none}' +
         '.lp-poster__brand{font-size:13px}' +
         '.lp-poster__cta .lp-btn{padding:10px 14px;font-size:12.5px}' +
+        '.lp-poster__cta .lp-btn--ghost{display:none}' +
         '.lp-poster__chip{font-size:10.5px;padding:3px 9px}' +
         '.lp-poster__ex{display:none!important}</style>\n' : '') +
       '</head>\n<body class="lp" style="background:' + themeColor + '">\n' +
