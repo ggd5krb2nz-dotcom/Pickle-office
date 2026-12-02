@@ -629,6 +629,7 @@ window.LP_SAMPLES = {
       eyebrow: '울산 삼산동 · 피부 시술 상담',
       tagline: '시술보다 먼저,\n피부가 편한 순서를 정합니다',
       theme: 'rose',
+      example_photo: 'clinic',
       menu_title: '진료 항목',
       hero_image: '',
       story: {
