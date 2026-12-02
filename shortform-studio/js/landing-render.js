@@ -1102,7 +1102,7 @@ window.LPRender = (function () {
     if (p.eyebrow) h.push('<p class="lp-eyebrow">' + esc(p.eyebrow) + '</p>');
     h.push('<h1 class="lp-name">' + nl2br(p.name) + '</h1>');
     if (p.tagline) h.push('<p class="lp-tag">' + nl2br(p.tagline) + '</p>');
-    if (p.story.body) h.push('<p class="lp-body lp-ed-intro">' + nl2br(firstPara(p.story.body)) + '</p>');
+    h.push(ctaButtons(p, link, tel, 'lp-cta2'));
     if (p.stats.length) h.push(statsHtml(p));
     h.push('</header>');
 
@@ -1116,10 +1116,7 @@ window.LPRender = (function () {
             (f.d ? '<p class="lp-cl-d">' + nl2br(f.d) + '</p>' : '') + '</div>' +
             '<span class="lp-cl-ok">완료 ✓</span></div>';
         }).join('') + '</div>' +
-        '<div class="lp-cl-band">' +
-          '<a class="lp-btn" href="' + esc(link || '#info') + '">' + esc(ctaLabel(p)) + icon('arrow') + '</a>' +
-          (tel && link !== tel ? '<a class="lp-btn lp-btn--ghost" href="' + esc(tel) + '">' + icon('phone') + '전화하기</a>' : '') +
-        '</div></section>');
+        '</section>');
     }
 
     h.push(widePhotoHtml(p, photo, 'lp-ed-photo'));
