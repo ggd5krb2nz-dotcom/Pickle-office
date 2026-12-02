@@ -967,3 +967,7 @@ table.script-table td.sc-seg{ width:132px; }
 
 /* 위자드 마지막 단계 버튼 두 개(피클 요청 · 챗GPT)가 좁은 화면에서 겹치지 않게 */
 .wizard__foot{ flex-wrap:wrap; }
+@media (max-width:640px){
+  /* 마지막 단계 두 버튼이 한 줄씩 꽉 차게 */
+  .wizard__foot .btn--lg{ width:100%; justify-content:center; }
+}
