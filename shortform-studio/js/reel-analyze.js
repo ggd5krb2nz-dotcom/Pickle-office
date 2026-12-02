@@ -131,8 +131,9 @@ window.ReelAnalyze = (function () {
         '</div>' +
         '<p class="rare-field__h rare-field__h--block">조회수는 화면에 보이는 값이 있을 때만 적어 주세요. 비워 두면 <b>확인 불가/비공개</b>로 두고 좋아요·댓글·팔로워 대비 반응으로 판단합니다.</p>' +
         '<label class="rare-field">' +
-          '<span class="rare-field__k">참고 메모 <em>선택</em></span>' +
-          '<textarea class="textarea" id="rare-note" placeholder="예) 3초에 손이 나오는 컷이 좋았어요 / 우리 가게는 네일샵이에요 / 이 구조를 다음 주 릴스에 쓰고 싶어요"></textarea>' +
+          '<span class="rare-field__k">참고 메모 / 릴스 본문 캡션 <em>추천</em></span>' +
+          '<textarea class="textarea" id="rare-note" placeholder="예) 인스타 본문 글 복사해서 붙여넣기 / 첫 3초 손 나오는 장면이 좋았어요 / 이 구조 우리 샵 릴스에 쓰고 싶어요"></textarea>' +
+          '<span class="rare-field__h">릴스 본문 캡션을 여기에 붙여넣거나, 챗GPT에 프롬프트를 넘길 때 릴스 캡처 사진 2~3장을 함께 첨부하면 챗GPT가 7가지를 정확하게 분석해 줍니다.</span>' +
         '</label>' +
         '<div class="rare-flow">' +
           '<p class="rare-flow__k">요청하면 이렇게 진행돼요</p>' +
