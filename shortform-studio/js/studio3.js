@@ -543,6 +543,7 @@ window.Studio3 = (function () {
   function scriptTable(item) {
     var p = planOf(item);
     var isSample = !!item.sample;
+    var AD = window.AdCheck || null;
     var rows = scriptRows(item);
     if (!rows.length) {
       return '<section class="section"><div class="section__head"><h3>대본 표</h3></div>' +
@@ -550,12 +551,15 @@ window.Studio3 = (function () {
     }
     var target = lengthSec(item);
     var calc = { total: measure(rows) };
+    var adTotal = 0;
 
     var body = rows.map(function (r, i) {
       var ci = capInfo(r.line);
       var role = roleOf(r, item);
       var sg = segOf(r);
       var d = sg.def;
+      var finds = AD ? AD.scanText(r.line) : [];
+      if (finds.length) adTotal += finds.length;
       var sub = [];
       if (sg.orig) sub.push(sg.orig);
       if (role && role !== sg.orig) sub.push(role);
@@ -570,7 +574,10 @@ window.Studio3 = (function () {
           (sub.length ? '<span class="sc-seg__sub">' + esc(sub.join(' · ')) + '</span>' : '') +
         '</td>' +
         '<td class="sc-cell">' +
-          '<div class="sc-line" data-scline="' + i + '" role="textbox" aria-label="장면 ' + (i + 1) + ' 대사 수정"' + (isSample ? ' aria-readonly="true"' : '') + '>' + esc(r.line) + '</div>' +
+          '<div class="sc-line' + (finds.length ? ' is-flagged' : '') + '" data-scline="' + i + '" role="textbox" aria-label="장면 ' + (i + 1) + ' 대사 수정"' + (isSample ? ' aria-readonly="true"' : '') + '>' +
+            (AD ? AD.highlight(r.line, finds) : esc(r.line)) +
+          '</div>' +
+          '<div class="sc-adwarn" data-scadwarn="' + i + '">' + (AD ? AD.rowWarnHtml(r.line) : '') + '</div>' +
           '<div class="sc-cap" data-sccap="' + i + '"><span class="sc-cap__k">자막</span> <span class="sc-cap__n">' + ci.count + '자 · ' + ci.lines.length + '줄</span>' +
             '<div class="sc-cap__lines">' + ci.lines.map(esc).join(' <span class="sc-cap__br">/</span> ') + '</div></div>' +
         '</td>' +
@@ -579,6 +586,7 @@ window.Studio3 = (function () {
 
     return '<section class="section" data-script-table="1">' +
       '<div class="section__head"><h3>대본 한눈에 보기 <span class="hint" style="font-weight:500">· 대사를 누르면 바로 고칠 수 있어요</span></h3>' +
+        (adTotal ? '<span class="adbadge adbadge--warn">규정 주의 ' + adTotal + '건</span>' : '') +
         '<button type="button" class="btn btn--line btn--sm" data-script-save="1">대본 저장</button>' +
       '</div>' +
       (isSample ? '<p class="hint" style="margin:-4px 2px 8px">샘플은 읽기 전용이에요 · 내 기획안에서 대사를 고치면 시간·자막이 자동으로 맞춰집니다.</p>' : '') +
@@ -660,6 +668,8 @@ window.Studio3 = (function () {
     if (item.sample) { API.toast('샘플은 읽기 전용이에요 · 내 기획안에서 고칠 수 있어요', { warn: true, ms: 3600 }); return; }
     if (el.classList.contains('is-editing')) return;
     el.dataset.origin = el.textContent;
+    /* 하이라이트(<mark>)가 남아 있으면 수정이 어려우니 순수 텍스트로 바꾸고 편집합니다 */
+    if (el.querySelector('mark')) el.textContent = el.textContent;
     try { el.__origScript = item.plan && item.plan.script ? JSON.parse(JSON.stringify(item.plan.script)) : null; } catch (e) { el.__origScript = null; }
     el.contentEditable = 'true';
     el.classList.add('is-editing');
@@ -694,6 +704,8 @@ window.Studio3 = (function () {
     if (dEl) dEl.textContent = deltaText(calc.total, lengthSec(item));
     if (!item.plan) item.plan = {};
     item.plan.script = calc.rows.map(function (r) { return { no: r.no, time: r.time, section: r.section, line: r.line, role: roleOf(r, item) }; });
+    /* 실시간 검수 — 글자를 고치는 동안 검수 패널과 표의 경고가 바로 바뀝니다 */
+    if (window.AdCheck) window.AdCheck.refresh(item);
   }
 
   function finishEdit(el) {
@@ -1094,12 +1106,14 @@ window.Studio3 = (function () {
     var prep = shootPrepLines(item);
     var spec = editSpecRows(item);
     var th = O(p.thumbnail_guide);
+    var adPanel = window.AdCheck ? window.AdCheck.panelHtml(item, { compact: true }) : '';
 
     var claimChips = claims.length
       ? claims.map(function (c) { return '<span class="claim"><b>' + esc(c.value) + '</b><span>' + esc(c.where) + '</span></span>'; }).join('')
       : '<span class="hint">대본·캡션에서 숫자나 단정 표현을 찾지 못했어요 · 직접 한 번 더 확인해 주세요.</span>';
 
     return '<div class="spec-tab">' +
+      adPanel +
       '<div class="sheet-card">' +
         '<div class="sheet-card__head"><div><p class="sheet-card__t">🎥 촬영 외주서</p><p class="sheet-card__d">촬영 기사에게 그대로 보내는 문서 · 준비물·장비 기준까지 포함</p></div>' +
           '<button type="button" class="btn btn--soft btn--sm" data-s3copy="shoot">촬영 외주서 복사</button></div>' +

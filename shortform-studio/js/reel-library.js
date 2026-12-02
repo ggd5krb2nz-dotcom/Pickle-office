@@ -125,8 +125,10 @@ window.ReelLibrary = (function () {
       '<div class="rref-note">' +
         '<b>인스타를 자동으로 긁어오는 목록이 아니에요.</b> 윤영 님이 보내주신 릴스와 업종별로 검증된 구조를 피클이 ' +
         '<b>01 후킹 → 02 문제/공감 → 03 해결/증거 → 04 CTA</b> 네 단계로 정리해 두는 곳입니다. ' +
-        '마음에 드는 카드를 열면 우리 업종에 어떻게 바꿀지까지 나와요.' +
+        '마음에 드는 카드를 열면 <b>7가지</b>(첫 3초 후킹 · 장면 구조 · 자막·대사 · 소리 · 댓글 반응 · 한 줄 결론 · 업종별 초안)로 볼 수 있어요.' +
       '</div>' +
+
+      '<div id="rare-host">' + (window.ReelAnalyze ? window.ReelAnalyze.listHtml() : '') + '</div>' +
 
       '<div class="rref-toolbar">' +
         '<label class="rref-search">' +
@@ -156,7 +158,12 @@ window.ReelLibrary = (function () {
     if (c) c.textContent = filtered().length + '개';
   }
 
-  /* ── 상세 모달 ───────────────────────────────────────────── */
+  function refreshList() {
+    var host = document.getElementById('rare-host');
+    if (host && window.ReelAnalyze) host.innerHTML = window.ReelAnalyze.listHtml();
+  }
+
+  /* ── 상세 모달 — 7가지 항목 ───────────────────────────────── */
   function openDetail(id) {
     var r = byId(id);
     if (!r) return;
@@ -176,8 +183,11 @@ window.ReelLibrary = (function () {
       return '<li>' + esc(l) + '</li>';
     }).join('');
 
-    var body =
-      '<div class="rref-detail">' +
+    var body = '';
+    if (window.ReelAnalyze && window.ReelAnalyze.refBody) {
+      body = '<div class="rare-detail">' + window.ReelAnalyze.refBody(r) + '</div>';
+    } else {
+    body = '<div class="rref-detail">' +
         '<div class="rref-detail__hero" data-cat="' + esc(r.cat) + '">' +
           '<div class="rref-detail__badges">' +
             (r.top ? '<span class="rref-badge">TOP</span>' : '') +
@@ -203,6 +213,7 @@ window.ReelLibrary = (function () {
 
         '<p class="hint" style="margin-top:14px">레퍼런스는 구조만 가져옵니다. 대사·장면은 우리 가게 상황으로 다시 써야 해요.</p>' +
       '</div>';
+    }
 
     if (ui().openModal) {
       ui().openModal({
@@ -216,6 +227,7 @@ window.ReelLibrary = (function () {
   }
 
   function openRequest() {
+    if (window.ReelAnalyze) { window.ReelAnalyze.openRequest(); return; }
     if (!ui().openModal) { toast('피클 채팅방에 릴스 링크나 캡처를 보내주세요'); return; }
     ui().openModal({
       title: '새 레퍼런스 분석 요청',
@@ -289,5 +301,5 @@ window.ReelLibrary = (function () {
     }
   }
 
-  return { render: render, open: openDetail };
+  return { render: render, open: openDetail, refreshList: refreshList };
 })();

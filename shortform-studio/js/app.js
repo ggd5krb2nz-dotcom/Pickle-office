@@ -1062,8 +1062,12 @@
       return;
     }
 
+    var adCount = 0;
+    if (window.AdCheck && hasPlan) adCount = window.AdCheck.scanItem(item).total;
+
     html += '<div class="tabs" role="tablist">' + tabs.map(function (t) {
-      return '<button class="tab' + (state.tab === t[0] ? ' is-on' : '') + '" data-tab="' + t[0] + '">' + t[1] + '</button>';
+      return '<button class="tab' + (state.tab === t[0] ? ' is-on' : '') + '" data-tab="' + t[0] + '">' + t[1] +
+        (t[0] === 'review' && adCount ? '<span class="tab__badge">' + adCount + '</span>' : '') + '</button>';
     }).join('') + '</div>';
 
     html += '<div class="tab-body">';
@@ -1142,6 +1146,9 @@
 
     /* 5단계 생성 진행 표시 (완성·진행 공통) */
     if (window.Studio3) h += window.Studio3.progressHtml(item, { compact: true });
+
+    /* 광고 규정 · 과장 표현 검수 (대본 · 캡션 · 요약을 실시간으로) */
+    if (window.AdCheck) h += window.AdCheck.panelHtml(item, { compact: true });
 
     /* 요약 섹션 */
     var rows = [];
@@ -1222,12 +1229,13 @@
     var tags = A(p.hashtags);
     if (caption || tags.length) {
       h += '<section class="section"><div class="section__head"><h3>캡션 · 해시태그</h3>' +
+        (window.AdCheck ? window.AdCheck.badge(window.AdCheck.scanItem(item)) : '') +
         '<button class="btn btn--soft btn--sm" data-act="copy-caption">캡션+태그 복사</button>' +
         (caption ? '<button class="btn btn--line btn--sm" data-act="copy-caption-only">캡션만</button>' : '') +
         (tags.length ? '<button class="btn btn--line btn--sm" data-act="copy-tags">해시태그만</button>' : '') +
         '</div>' +
         '<div class="captionbox">' +
-          (caption ? '<div class="captionbox__text">' + nl2br(caption) + '</div>' : '') +
+          (caption ? '<div class="captionbox__text">' + (window.AdCheck ? window.AdCheck.highlightAuto(caption) : nl2br(caption)) + '</div>' : '') +
           (tags.length ? '<div class="tags">' + tags.map(function (t) {
             var v = S(O(t).tag || t);
             return '<span class="tag">' + esc(v.charAt(0) === '#' ? v : '#' + v) + '</span>';
@@ -1381,6 +1389,9 @@
     var p = O(item.plan);
     var rv = O(p.review);
     var h = '';
+
+    /* 광고 규정·과장 표현 검수 — 이 탭에서 가장 먼저 */
+    if (window.AdCheck) h += window.AdCheck.panelHtml(item);
 
     var hooks = A(rv.hook_checks);
     if (hooks.length) {
