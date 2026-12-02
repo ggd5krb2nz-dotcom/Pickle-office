@@ -778,6 +778,12 @@ window.Studio3 = (function () {
 
   var SUBJECTS = ['케이크', '꽃', '커피', '카페', '네일', '헤어', '피부', '다이어트', '헬스', '요가', '인테리어', '이사', '중고차', '수출차', '자동차', '보험', '대출', '세무', '회계', '법률', '변호사', '병원', '치과', '한의원', '약국', '가구', '침대', '냉장고', '세탁기', '원피스', '가방', '신발', '화장품', '식당', '고기', '빵', '디저트', '숙소', '펜션', '여행', '청소', '수리', '강의', '학원', '영어', '논술', '사진', '영상', '마케팅', '블로그', '스레드', '인스타', '전광판', '간판', 'LED'];
 
+  function audienceShortOf(v) {
+    var s = firstClause(v, 18);
+    if (!s || /…$/.test(s) || s.length > 16) return '이런 손님';
+    return s;
+  }
+
   function hookContext(item) {
     var b = O(item.brief);
     var p = planOf(item);
@@ -797,17 +803,17 @@ window.Studio3 = (function () {
       if (w.length) subject = w[w.length - 1];
     }
     var selling = S(b.selling) || S(A(sm.selling_points)[0]) || '';
-    var metricM = (selling + ' ' + topic + ' ' + S(sm.core_message)).match(/(\d[\d,.]*)\s*(개|년|%|원|명|초|가지|번|배|호|만|억|위|kg|ml)?/);
+    var metricM = (selling + ' ' + topic).match(/(\d[\d,.]*)\s*(개|가지|배|호|%|명|원|위|년)/);
     var metric = metricM ? (metricM[0].replace(/\s+/g, '') || '') : '';
     var common = /겉|디자인|외관|포장|사진|비주얼/.test(topic + selling) ? '겉모습'
-      : /가격|싼|비싼|최저|견적/.test(topic + selling) ? '가격' : '가격';
+      : /가격|싼|비싼|최저|견적/.test(topic + selling) ? '가격' : '첫인상';
     var CRITS = [['단면', '단면'], ['원가', '원가'], ['직접', '직접 고른 것'], ['시장', '아침 시장'], ['후기', '실제 후기'], ['견적', '견적서'], ['보증', 'A/S 보증'], ['자재', '자재'], ['공정', '공정'], ['실사', '실제 사진'], ['성분', '성분'], ['수치', '숫자'], ['기준', '기준']];
     var criterion = '기준';
     for (var j = 0; j < CRITS.length; j++) { if ((selling + ' ' + topic).indexOf(CRITS[j][0]) >= 0) { criterion = CRITS[j][1]; break; } }
     return {
       subject: subject, industry: industry || '우리 가게', brandShort: brandShort || industry || '우리',
       topicCore: topicCore, metric: metric, common: common, criterion: criterion,
-      audience: S(b.audience), audienceShort: firstClause(b.audience, 18) || '손님', selling: selling,
+      audience: S(b.audience), audienceShort: audienceShortOf(b.audience), selling: selling,
       cta: S(b.cta), tone: S(b.tone)
     };
   }
@@ -820,7 +826,7 @@ window.Studio3 = (function () {
     ],
     '공감형': [
       function (c) { return { line: '제일 싼 ' + c.subject + '만 고르고 후회한 적, 한 번은 있으실 거예요', screen: '매장 앞에서 잠깐 멈칫하는 손 인서트 + ' + c.subject + ' 클로즈업', caption: '다들 한 번은 그래요' }; },
-      function (c) { return { line: josa(c.audienceShort, '이라면/라면') + ', ' + josa(c.subject, '을/를') + ' 앞에서 한 번은 망설이셨을 거예요', screen: c.subject + '를 두 손으로 들어 비교하는 인서트', caption: '저도 망설였어요' }; },
+      function (c) { return { line: josa(c.audienceShort, '이라면/라면') + ', ' + c.topicCore + ' 앞에서 한 번은 망설이셨을 거예요', screen: '실제 제품·현장을 손으로 짚어 보는 인서트', caption: '저도 망설였어요' }; },
       function (c) { return { line: '사실 ' + josa(c.subject, '은/는') + ' 고르는 데 정답이 없어서 더 망설여지죠', screen: '여러 ' + c.subject + '를 늘어놓고 손이 멈추는 장면', caption: '정답이 없어서요' }; }
     ],
     '지적형': [
@@ -834,13 +840,13 @@ window.Studio3 = (function () {
       function (c) { return { line: c.topicCore + '에 필요한 기준, ' + (c.metric || '딱 3개') + '예요', screen: '기준을 카드처럼 하나씩 띄우기', caption: '기준 3개면 끝' }; }
     ],
     '비밀형': [
-      function (c) { return { line: josa(c.brandShort, '이/가') + ' ' + josa(c.subject, '을/를') + ' 고를 때만 쓰는 기준, 알려 드릴게요', screen: '작업대 아래에서 ' + c.subject + '를 꺼내 보여 주는 손 인서트', caption: '아무도 안 알려 줌' }; },
+      function (c) { return { line: c.topicCore + ' — 저희가 먼저 보는 기준, 알려 드릴게요', screen: '작업대·제품 트레이에서 기준이 되는 것만 손으로 꺼내 보여 주기', caption: '아무도 안 알려 줌' }; },
       function (c) { return { line: '아무도 안 알려 주는 ' + josa(c.subject, '을/를') + ' 보는 법, 3초면 돼요', screen: '카메라를 가까이 당겨 ' + c.criterion + '만 비추기', caption: '3초면 보입니다' }; },
       function (c) { return { line: josa(c.subject, '은/는') + ' ' + c.criterion + ' 하나로 갈려요. 이건 잘 안 알려 주죠', screen: c.criterion + '를 손끝으로 짚는 클로즈업', caption: '이것만 보세요' }; }
     ],
     '대비형': [
-      function (c) { return { line: '다들 ' + c.common + '부터 보는데, 문의가 오는 ' + c.subject + '는 ' + c.criterion + '에서 갈려요', screen: '두 ' + c.subject + '를 나란히 두고 ' + c.criterion + '만 클로즈업', caption: c.criterion + '에서 갈립니다' }; },
-      function (c) { return { line: '싼 ' + c.subject + '랑 오래 쓰는 ' + c.subject + ', 차이는 딱 하나예요', screen: '왼쪽에 싼 것, 오른쪽에 오래 쓰는 것을 같은 각도로', caption: '차이는 하나' }; },
+      function (c) { return { line: c.topicCore + ' — 다들 ' + c.common + '부터 보는데, 실제로는 ' + c.criterion + '에서 갈려요', screen: '흔한 방식 1초 → 우리 기준을 보여 주는 2초 대비 컷', caption: c.criterion + '에서 갈립니다' }; },
+      function (c) { return { line: '싼 것과 오래 가는 것, 차이는 ' + c.criterion + ' 하나예요', screen: '왼쪽에 흔한 것, 오른쪽에 우리 것을 같은 각도로', caption: '차이는 하나' }; },
       function (c) { return { line: c.topicCore + ' — 남들 하는 방식이랑 뭐가 다른지, 하나만 보여 드릴게요', screen: '흔한 방식 1초 → 우리 방식 2초 대비 컷', caption: '여기만 다릅니다' }; }
     ]
   };
@@ -1273,7 +1279,8 @@ window.Studio3 = (function () {
           '<div class="safe-notes">' +
             '<p><b>자막</b> 한 줄 5~7자, 최대 14자 · 아래에서 22%</p>' +
             '<p><b>썸네일 문구</b> 위쪽 1/3, 흰 글씨 + 그림자</p>' +
-            '<p><b>중요한 피사체</b> 가운데 70% 안에</p>' +
+            '<p><b>중요한 피사체</b> 상·하단 20%를 뺀 가운데 60% 안에</p>' +
+            '<p><b>세이프존</b> 위아래 20%에는 로고·핵심 정보를 두지 않기</p>' +
             '<p><b>금지</b> 위 12%에 로고·자막 올리기</p>' +
           '</div>' +
         '</div>' +
@@ -1281,7 +1288,7 @@ window.Studio3 = (function () {
 
       '<div class="spec-foot">' +
         '<button type="button" class="btn btn--primary" data-s3copy="all">외주서·규격 전체 복사</button>' +
-        '<span class="hint">촬영 외주서 + 편집 외주서 + 검사 목록을 한 번에 복사합니다.</span>' +
+        '<span class="hint">무료 진단 질문지 + 촬영·편집 외주서 + 검사 목록을 한 번에 복사합니다.</span>' +
       '</div>' +
     '</div>';
   }
