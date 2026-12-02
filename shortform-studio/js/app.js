@@ -506,6 +506,20 @@
       key: 'audience', q: '누가 보길 원하나요?',
       hint: '나이·상황·지역까지 적으면 훅 문장이 훨씬 정확해져요. 넓은 "사장님들"보다 한 업종·한 상황을 콕 집는 게 지목형 훅의 핵심이에요.',
       diag: '③ 주로 오는 손님은 누구인가요? (나이·상황·지역까지)',
+      note: {
+        title: '고객의 일상 문제와 속마음부터 — 고객 고민 분석 → 터지는 주제 → 30초 대본',
+        items: [
+          '고객이 일상에서 실제로 겪는 문제를 2~3개 적으면 훅과 공감 장면이 그대로 나와요',
+          '고객 속마음은 고객이 실제로 하는 말투 그대로 한 문장으로 (예: "포장은 예쁜데 맛이 없으면 진짜 민망해…")',
+          '이 속마음이 3~10초 공감 구간의 대사가 되고, 기획안 요약에도 같이 적혀요'
+        ]
+      },
+      extraFields: [{
+        key: 'mind', label: '고객 속마음 한 문장 (선택)',
+        placeholder: '예) 생일 케이크인데 맛없으면 진짜 민망해… 어디가 단면이 예쁜지 모르겠어',
+        hint: '고객이 실제로 말하는 거친 표현 그대로 적어 주세요 · 기획안에 "고객 속마음"으로 들어가요',
+        multiline: true
+      }],
       type: 'textarea', placeholder: '예) 아이 생일 케이크를 고민하는 30~40대 엄마',
       suggests: ['30~40대 엄마', '예비 신혼부부', '지역 자영업자', '20대 직장인', '상담을 망설이는 고객', '처음 온 손님', '상담 전에 망설이는 손님']
     },
@@ -574,6 +588,14 @@
       key: 'cta', q: '마지막에 어떤 행동을 유도할까요?',
       hint: '한 가지만 고르는 게 가장 잘 통해요. 마지막 3초는 CTA 하나로 끝내요.',
       diag: '⑤ 영상을 본 손님이 딱 하나 해 줬으면 하는 행동은 무엇인가요?',
+      note: {
+        title: '마무리는 이득형으로 — "팔로우하세요" 대신 무엇을 더 얻는지',
+        items: [
+          '25~30초는 "팔로우하세요"만 하지 않고, 팔로우하면 뭘 더 받는지 한 문장으로 말해요',
+          '예) "다음 편에 견적서에서 빼야 할 항목 올려요, 팔로우해 두세요"',
+          'CTA는 1개만 · 촬영 가능한 화면(프로필·카톡 화면)으로 끝내기'
+        ]
+      },
       type: 'textarea', placeholder: '예) 프로필 링크 → 카톡 채널 예약',
       suggests: ['프로필 링크', '카톡 채널 예약', '댓글 키워드', 'DM', '전화 문의', '저장하기', '댓글에 키워드 남기기']
     },
@@ -655,13 +677,17 @@
     { g: '첫 3초', t: '첫 문장이 질문이 아닌 단정형이고, 숫자는 100만 대신 47만처럼 구체적이다' },
     { g: '무음 재생', t: '무음으로 처음부터 끝까지 봤을 때 자막만으로 내용이 이해된다' },
     { g: '세이프존', t: '상·하단 20%에는 로고·자막·핵심 피사체가 없다 (가운데 60%에 핵심)' },
-    { g: '세이프존', t: '자막은 한 줄 14자 이내, 아래 22% 위치, 위 12%는 비어 있다' },
+    { g: '세이프존', t: '자막은 아래 22% 위치, 위 12%는 비어 있다' },
+    { g: '분량', t: '대본이 공백 제외 180~210자(30초 기준)이고, 소리 내어 읽으면 30초 안에 들어온다 (15초·60초는 같은 비율)' },
+    { g: '자막·말투', t: '화면 자막은 한 줄 10자 이내(최대 14자)이고, 한 화면에 두 줄을 넘지 않는다' },
     { g: '자막·말투', t: '대사 끝에 마침표가 없고, 접속어·상투적 마무리·AI 티 표현이 없다' },
     { g: '자막·말투', t: '한 영상에 메시지 1개, CTA 1개로 끝난다' },
+    { g: '자막·말투', t: '마지막 3초는 "팔로우하세요" 대신 팔로우하면 뭘 더 얻는지 말한다 (이득형 엔딩)' },
     { g: '사실', t: '숫자·금액·기간·퍼센트가 실제 확인된 값이다 (지어낸 수치 0건)' },
     { g: '사실', t: '후기·상담 사례가 실제 있었던 일이고, 스톡·예시 사진을 현장처럼 쓰지 않았다' },
     { g: '규정', t: '의료·법률·과장 표현 검수에서 경고 0건이다 (또는 대체 표현으로 바꿨다)' },
-    { g: '납품', t: '9:16 · 1080×1920 · 30fps · 길이 ±0.3초, 자막본+무자막본+썸네일이 준비됐다' }
+    { g: '납품', t: '9:16 · 1080×1920 · 30fps · 길이 ±0.3초, 자막본+무자막본+썸네일이 준비됐다' },
+    { g: '납품', t: '릴스 커버 제목 2개가 각 12자 이내로 준비됐다' }
   ];
 
   function reviewKeys(item) {
@@ -1016,6 +1042,11 @@
       if (s.key === 'extra') return;
       var v = S(state.wizard.answers[s.key]).trim();
       if (v) brief[s.key] = v;
+      /* 한 단계에 딸린 추가 칸(고객 속마음 등)도 요청에 같이 담습니다 */
+      A(s.extraFields).forEach(function (f) {
+        var fv = S(state.wizard.answers[f.key]).trim();
+        if (fv) brief[f.key] = fv;
+      });
     });
     brief.extra = S(state.wizard.answers.extra).trim();
     brief.platform = brief.platform || '인스타그램 릴스';
@@ -1135,7 +1166,7 @@
   function waitingHtml(item) {
     var brief = O(item.brief);
     var rows = Object.keys(brief).filter(function (k) { return k !== 'extra' && S(brief[k]).trim(); }).map(function (k) {
-      var label = ({ platform: '플랫폼', brand: '업종·브랜드', topic: '주제', format: '형식', length: '길이', audience: '타겟', selling: '소구점', hook: '첫 3초', appearance: '출연', sources: '소스·장소', cta: 'CTA', tone: '말투', reference: '레퍼런스', extra: '추가 요청' })[k] || k;
+      var label = ({ platform: '플랫폼', brand: '업종·브랜드', topic: '주제', format: '형식', length: '길이', audience: '타겟', mind: '고객 속마음', selling: '소구점', hook: '첫 3초', appearance: '출연', sources: '소스·장소', cta: 'CTA', tone: '말투', reference: '레퍼런스', extra: '추가 요청' })[k] || k;
       return '<div class="review__row"><span class="review__k">' + esc(label) + '</span><span class="review__v">' + nl2br(S(brief[k])) + '</span></div>';
     }).join('');
 
@@ -1159,6 +1190,19 @@
   }
 
   /* ── 탭 1 · 기획안 ───────────────────────────────────────── */
+  /* 고객 속마음 · 릴스 커버 제목 — 기획안 요약과 외주서에서 같은 값을 씁니다 */
+  function coverTitlesOf(item) {
+    var p = O(item && item.plan);
+    var sm = (typeof p.summary === 'string') ? {} : O(p.summary);
+    var raw = A(p.cover_titles).length ? A(p.cover_titles) : A(sm.cover_titles);
+    return raw.map(function (x) { return S(O(x).title || x); }).filter(function (x) { return !!x; });
+  }
+  function mindText(item) {
+    var p = O(item && item.plan);
+    var sm = (typeof p.summary === 'string') ? {} : O(p.summary);
+    return S(p.customer_mind) || S(sm.customer_mind) || S(O(item && item.brief).mind);
+  }
+
   function planTabHtml(item) {
     var p = O(item.plan);
     var sm = (typeof p.summary === 'string') ? { core_message: p.summary } : O(p.summary);
@@ -1215,6 +1259,12 @@
 
     if (S(sm.core_message)) rows.push(['핵심 메시지', '<div class="quote">' + nl2br(sm.core_message) + '</div>']);
 
+    var mind = mindText(item);
+    if (mind) {
+      rows.push(['고객 속마음', '<div class="mind">“' + nl2br(mind) + '”</div>' +
+        '<div style="margin-top:4px;font-size:11.8px;color:#8D89A3">고객이 실제로 하는 말 · 3~10초 공감 구간 대사로 써요</div>']);
+    }
+
     if (A(sm.selling_points).length) {
       rows.push(['핵심 소구점', '<ul class="bullets">' + A(sm.selling_points).map(function (s) {
         return '<li>' + nl2br(typeof s === 'string' ? s : S(O(s).text || s)) + '</li>';
@@ -1248,11 +1298,20 @@
       rows.push(['썸네일 문구', nl2br(sm.thumbnail)]);
     }
 
+    var covers = coverTitlesOf(item);
+    if (covers.length) {
+      rows.push(['릴스 커버 제목', '<ul class="bullets">' + covers.map(function (t) {
+        var n = S(t).length;
+        return '<li>' + esc(t) + ' <span class="charcount' + (n > 12 ? ' is-over' : '') + '">' + n + '자</span></li>';
+      }).join('') + '</ul>' +
+        '<div style="margin-top:4px;font-size:11.8px;color:#8D89A3">커버(썸네일)에 그대로 올리는 제목 · 2개 · 각 12자 이내</div>']);
+    }
+
     if (S(sm.aspect)) rows.push(['컷 비율', esc(sm.aspect)]);
     if (S(sm.outro)) rows.push(['마무리', nl2br(sm.outro)]);
 
     var extraKeys = Object.keys(sm).filter(function (k) {
-      return ['reference_devices', 'core_message', 'selling_points', 'hook3s', 'cta', 'must_inserts', 'thumbnail', 'aspect', 'outro'].indexOf(k) < 0;
+      return ['reference_devices', 'core_message', 'customer_mind', 'selling_points', 'hook3s', 'cta', 'must_inserts', 'thumbnail', 'cover_titles', 'aspect', 'outro'].indexOf(k) < 0;
     });
     extraKeys.forEach(function (k) {
       var v = sm[k];
@@ -1309,7 +1368,8 @@
 
     /* 알 수 없는 최상위 키도 보여 주기(피클이 확장 필드를 넣었을 때) */
     var known = ['one_liner', 'format', 'length', 'reference', 'platform', 'summary', 'hook_candidates', 'script',
-      'caption', 'hashtags', 'thumbnail_guide', 'outro_music', 'shots', 'prep', 'outsourcing', 'edit_spec', 'review'];
+      'caption', 'hashtags', 'thumbnail_guide', 'outro_music', 'shots', 'prep', 'outsourcing', 'edit_spec', 'review',
+      'cover_titles', 'customer_mind'];
     var unknowns = Object.keys(p).filter(function (k) { return known.indexOf(k) < 0 && has(p[k]); });
     if (unknowns.length) {
       h += '<section class="section"><div class="section__head"><h3>추가 메모</h3></div><div class="kv">' +
@@ -1442,7 +1502,7 @@
       groups[groups.length - 1].items.push({ i: i, x: x });
     });
     return '<section class="section"><div class="section__head"><h3>실전 검수 체크리스트</h3>' +
-      '<span class="hint">첫 1초 · 무음 · 세이프존 · 사실 · 규정 · 납품</span></div>' +
+      '<span class="hint">첫 1초 · 무음 · 세이프존 · 분량 · 자막 · 사실 · 규정 · 납품</span></div>' +
       groups.map(function (gr) {
         return '<p class="check__group">' + esc(gr.g) + '</p><div class="checklist">' +
           gr.items.map(function (it) {
@@ -1515,8 +1575,8 @@
   /* ── 탭 4 · 요청 내용 ───────────────────────────────────── */
   function briefTabHtml(item) {
     var b = O(item.brief);
-    var labels = { platform: '플랫폼', brand: '업종 · 브랜드', topic: '주제', format: '형식', length: '길이', audience: '타겟', selling: '핵심 소구점', hook: '첫 3초', appearance: '출연', sources: '소스 · 장소', cta: 'CTA', tone: '말투', reference: '레퍼런스', extra: '추가 요청' };
-    var order = ['platform', 'brand', 'topic', 'format', 'length', 'audience', 'selling', 'hook', 'appearance', 'sources', 'cta', 'tone', 'reference', 'extra'];
+    var labels = { platform: '플랫폼', brand: '업종 · 브랜드', topic: '주제', format: '형식', length: '길이', audience: '타겟', mind: '고객 속마음', selling: '핵심 소구점', hook: '첫 3초', appearance: '출연', sources: '소스 · 장소', cta: 'CTA', tone: '말투', reference: '레퍼런스', extra: '추가 요청' };
+    var order = ['platform', 'brand', 'topic', 'format', 'length', 'audience', 'mind', 'selling', 'hook', 'appearance', 'sources', 'cta', 'tone', 'reference', 'extra'];
     var rows = order.filter(function (k) { return has(b[k]); }).map(function (k) {
       return '<div class="kv__row"><div class="kv__k">' + esc(labels[k] || k) + '</div><div class="kv__v">' + nl2br(S(b[k])) + '</div></div>';
     });
@@ -1567,6 +1627,8 @@
     ].filter(Boolean).join(' · ');
     if (spec) out.push('\n■ 기본 정보\n' + spec);
     if (S(sm.core_message)) out.push('\n■ 핵심 메시지\n' + S(sm.core_message));
+    var mind = mindText(item);
+    if (mind) out.push('\n■ 고객 속마음\n"' + mind + '"');
     if (A(sm.selling_points).length) out.push('\n■ 핵심 소구점\n' + A(sm.selling_points).map(function (s) { return '· ' + S(O(s).text || s); }).join('\n'));
     var hk = O(sm.hook3s);
     if (S(hk.line) || S(hk.screen)) {
@@ -1579,6 +1641,8 @@
       }).join('\n'));
     }
     if (S(sm.cta)) out.push('\n■ CTA\n' + S(sm.cta));
+    var covers = coverTitlesOf(item);
+    if (covers.length) out.push('\n■ 릴스 커버 제목 (각 12자 이내)\n' + covers.map(function (t, i) { return (i + 1) + ') ' + t; }).join('\n'));
     if (S(p.caption)) out.push('\n■ 캡션\n' + S(p.caption));
     if (A(p.hashtags).length) out.push('\n' + A(p.hashtags).map(function (t) { var v = S(O(t).tag || t); return v.charAt(0) === '#' ? v : '#' + v; }).join(' '));
     return out.join('\n');

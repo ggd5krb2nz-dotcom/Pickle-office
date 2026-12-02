@@ -142,6 +142,20 @@ window.Studio3 = (function () {
     var fieldLabel = step.type === 'choice' ? '직접 입력 · 위 카드를 고치거나 새로 써도 됩니다' : '직접 입력';
     var extraHint = step.type === 'choice' ? '' : '';
 
+    /* 한 단계 안에 덧붙이는 칸 (예: 타겟 단계의 '고객 속마음 한 문장') */
+    var answers = window.StudioWizardAnswers || {};
+    var extraFields = A(step.extraFields).map(function (f) {
+      var fv = S(answers[f.key]);
+      var ctrl = f.multiline
+        ? '<textarea class="textarea" data-field="' + esc(f.key) + '" placeholder="' + esc(f.placeholder || '') + '">' + esc(fv) + '</textarea>'
+        : '<input class="input" data-field="' + esc(f.key) + '" type="text" value="' + esc(fv) + '" placeholder="' + esc(f.placeholder || '') + '" />';
+      return '<div class="wfield wfield--extra">' +
+        '<div class="wfield__top"><span class="wfield__label">' + esc(f.label || f.key) + '</span></div>' +
+        ctrl +
+        (f.hint ? '<p class="wfield__hint" style="display:block">' + esc(f.hint) + '</p>' : '') +
+      '</div>';
+    }).join('');
+
     return stepNoteHtml(step) + (label ? '<p class="pick__label">' + label + '</p>' + cards : '') +
       '<div class="wfield">' +
         '<div class="wfield__top">' +
@@ -154,7 +168,8 @@ window.Studio3 = (function () {
         control +
         '<p class="wfield__hint" data-mic-hint="' + field + '" hidden></p>' +
         extraHint +
-      '</div>';
+      '</div>' +
+      extraFields;
   }
 
   function refCards() {
@@ -448,8 +463,30 @@ window.Studio3 = (function () {
   /* ════════════════════════════════════════════════════════════
      ③ 대본 인라인 수정 표
      ════════════════════════════════════════════════════════════ */
-  var CPS = 7.6;          /* 초당 말하는 글자 수(공백 제외) */
+  var CPS = 6.5;          /* 초당 말하는 글자 수(공백 제외) — 195자 ≈ 30초 */
   var CAPTION_MAX = 14;   /* 자막 한 줄 최대 글자 */
+  var CAPTION_SOFT = 10;  /* 자막 한 줄 권장 글자 — 10자 이내(최대 14자) */
+
+  /* 30초 = 공백 제외 180~210자 (서영 무료자료 기준) · 15초·60초는 같은 비율로 환산 */
+  function charRange(sec) {
+    var s = Math.max(5, Math.round(Number(sec) || 30));
+    return { min: Math.round(s * 6), max: Math.round(s * 7) };
+  }
+  function charsOf(rows) {
+    var n = 0;
+    (rows || []).forEach(function (r) { n += S(r.line).replace(/\s/g, '').length; });
+    return n;
+  }
+  function readSecOf(chars) { return Math.round((chars / CPS) * 10) / 10; }
+  function coverTitlesOf(item) {
+    var p = planOf(item), sm = summaryOf(item);
+    var raw = A(p.cover_titles).length ? A(p.cover_titles) : A(sm.cover_titles);
+    return raw.map(function (x) { return S(O(x).title || x); }).filter(Boolean);
+  }
+  function mindOf(item) {
+    var p = planOf(item), sm = summaryOf(item);
+    return S(p.customer_mind) || S(sm.customer_mind) || S(O((item || {}).brief).mind);
+  }
 
   function parseRange(v) {
     var m = S(v).match(/(\d+(?:\.\d+)?)\s*[~\-–]\s*(\d+(?:\.\d+)?)/);
@@ -532,8 +569,9 @@ window.Studio3 = (function () {
     return lines.length ? lines : [''];
   }
   function capInfo(line) {
-    var lines = wrapCaption(line);
-    return { lines: lines, count: S(line).replace(/\s/g, '').length };
+    var lines = wrapCaption(line, CAPTION_SOFT);
+    var over = lines.some(function (l) { return S(l).replace(/\s/g, '').length > CAPTION_SOFT; });
+    return { lines: lines, count: S(line).replace(/\s/g, '').length, over: over };
   }
 
   /* 구간(역할)별 색 — 표 왼쪽 세로 바·배지로 한눈에 구분 */
@@ -562,12 +600,12 @@ window.Studio3 = (function () {
     return { key: key, def: SEGS[key], orig: orig };
   }
 
+  /* 30초 초 단위 리듬 — 서영 무료자료 프롬프트(0~3 후킹 → 3~10 공감 → 10~25 해결 → 25~30 마무리) */
   var SCRIPT_ROLES = [
-    { k: '①', t: '첫 3초 훅', sec: '0~3초', d: '시각+자막+음성 · 인사·로고·배경 컷 금지' },
-    { k: '②', t: '문제·공감', sec: '3~8초', d: '손님이 실제로 겪는 장면·질문' },
-    { k: '③', t: '대표님 기준 해결', sec: '8~20초', d: '킬링 USP 1개를 기준·현장 케이스로' },
-    { k: '④', t: '실제 현장 인서트', sec: '20~26초', d: '스톡 금지 · 매장·작업·제품 실제 컷' },
-    { k: '⑤', t: '전환 CTA', sec: '26~30초', d: '행동 1개만' }
+    { k: '①', t: '후킹', sec: '0~3초', d: '고객이 "어? 내 얘긴데" 하고 멈추는 한 문장 · 질문형 또는 상식 뒤집기' },
+    { k: '②', t: '공감', sec: '3~10초', d: '고객이 실제로 겪는 상황을 장면처럼 묘사' },
+    { k: '③', t: '해결', sec: '10~25초', d: '바로 해볼 수 있는 팁 2~3개 · 팁마다 이유 한 줄' },
+    { k: '④', t: '마무리', sec: '25~30초', d: '"팔로우하세요" 대신 팔로우하면 뭘 더 얻는지 말하기' }
   ];
   function scriptRoleHtml() {
     return '<div class="sc-roles">' + SCRIPT_ROLES.map(function (r) {
@@ -575,7 +613,7 @@ window.Studio3 = (function () {
         '<b>' + esc(r.t) + '</b><span class="sc-role__sec">' + esc(r.sec) + '</span>' +
         '<p>' + esc(r.d) + '</p></div>';
     }).join('') + '</div>' +
-    '<p class="sc-roles__note">30초 5칸(서영) = ①0~3 ②3~8 ③8~15 ④15~25 ⑤25~30 · 8장면이면 같은 역할을 3~4초 단위로 나눠요</p>';
+    '<p class="sc-roles__note">30초 리듬은 0~3초 후킹 → 3~10초 공감 → 10~25초 해결(팁 2~3개 + 이유 한 줄) → 25~30초 마무리 순서로 채워요 · 5칸으로 나눌 땐 ①0~3 ②3~8 ③8~15 ④15~25 ⑤25~30, 8장면이면 3~4초 단위로 더 쪼개요</p>';
   }
 
   function scriptTable(item) {
@@ -617,6 +655,7 @@ window.Studio3 = (function () {
           '</div>' +
           '<div class="sc-adwarn" data-scadwarn="' + i + '">' + (AD ? AD.rowWarnHtml(r.line) : '') + '</div>' +
           '<div class="sc-cap" data-sccap="' + i + '"><span class="sc-cap__k">자막</span> <span class="sc-cap__n">' + ci.count + '자 · ' + ci.lines.length + '줄</span>' +
+            (ci.over ? '<span class="sc-cap__warn">10자 넘음 · 최대 14자</span>' : '') +
             '<div class="sc-cap__lines">' + ci.lines.map(esc).join(' <span class="sc-cap__br">/</span> ') + '</div></div>' +
         '</td>' +
       '</tr>';
@@ -638,7 +677,22 @@ window.Studio3 = (function () {
         '<span class="sc-delta" data-scdelta="1">' + deltaText(calc.total, target) + '</span>' +
         '<span class="sc-state" data-script-state="1">' + (isSample ? '샘플 · 저장 안 됨' : '고치면 자동으로 저장됩니다') + '</span>' +
       '</div>' +
+      '<div class="sc-volfoot" data-scvolume="1">' + volumeInner(rows, target) + '</div>' +
     '</section>';
+  }
+
+  /* 30초 정밀 분량 — 공백 제외 글자 수와 예상 읽기 시간, 기준 대비 상태 */
+  function volumeInner(rows, target) {
+    var n = charsOf(rows);
+    var rg = charRange(target);
+    var read = readSecOf(n);
+    var state = n > rg.max ? 'over' : (n < rg.min ? 'under' : 'ok');
+    var label = state === 'ok'
+      ? '분량 딱 맞아요'
+      : (state === 'over' ? '글자 수가 넘어요 · 대사 줄이기' : '글자 수가 모자라요 · 상황·팁 보강');
+    return '<span class="sc-vol">공백 제외 <b>' + n + '자</b> · 예상 읽기 <b>' + read.toFixed(1) + '초</b></span>' +
+      '<span class="sc-volstate sc-volstate--' + state + '" data-scvolstate="1">' + esc(label) + '</span>' +
+      '<span class="sc-volref">' + Math.round(Number(target) || 30) + '초 = 공백 제외 ' + rg.min + '~' + rg.max + '자 (소리 내어 읽었을 때)</span>';
   }
 
   function deltaText(total, target) {
@@ -679,7 +733,14 @@ window.Studio3 = (function () {
         var ci = capInfo(r.line);
         var n = cap.querySelector('.sc-cap__n');
         var l = cap.querySelector('.sc-cap__lines');
+        var w = cap.querySelector('.sc-cap__warn');
         if (n) n.textContent = ci.count + '자 · ' + ci.lines.length + '줄';
+        if (ci.over && !w) {
+          var ws = document.createElement('span');
+          ws.className = 'sc-cap__warn';
+          ws.textContent = '10자 넘음 · 최대 14자';
+          if (n && n.parentNode === cap) n.parentNode.insertBefore(ws, n.nextSibling);
+        } else if (!ci.over && w) { w.remove(); }
         if (l) l.innerHTML = ci.lines.map(esc).join(' <span class="sc-cap__br">/</span> ');
       }
     });
@@ -741,6 +802,8 @@ window.Studio3 = (function () {
     if (totalEl) totalEl.innerHTML = '현재 <b>' + calc.total.toFixed(1) + '초</b> / 목표 ' + lengthSec(item) + '초';
     var dEl = document.querySelector('[data-scdelta]');
     if (dEl) dEl.textContent = deltaText(calc.total, lengthSec(item));
+    var vEl = document.querySelector('[data-scvolume]');
+    if (vEl) vEl.innerHTML = volumeInner(calc.rows, lengthSec(item));
     if (!item.plan) item.plan = {};
     item.plan.script = calc.rows.map(function (r) { return { no: r.no, time: r.time, section: r.section, line: r.line, role: roleOf(r, item) }; });
     /* 실시간 검수 — 글자를 고치는 동안 검수 패널과 표의 경고가 바로 바뀝니다 */
@@ -1083,23 +1146,30 @@ window.Studio3 = (function () {
   function editSpecRows(item) {
     var sp = O(planOf(item).edit_spec);
     var p = planOf(item);
+    var sec = lengthSec(item);
+    var rg = charRange(sec);
+    var covers = coverTitlesOf(item);
     var rows = [];
     if (S(sp.size)) rows.push(['규격', S(sp.size)]);
     rows.push(['납품 규격', '1080×1920 · 30fps · H.264(MP4) · ' + lengthSec(item) + '.0초(±0.3초) · 파일명 ' + (S(item.title) || 'reels').replace(/[\\/:*?"<>|·]/g, '').replace(/\s+/g, '_').slice(0, 30) + '_v1.mp4']);
+    rows.push(['분량', '공백 제외 ' + rg.min + '~' + rg.max + '자 = 소리 내어 읽었을 때 딱 ' + sec + '초 · 넘으면 대사를 빼고, 모자라면 상황·팁을 더하기']);
     rows.push(['납품물', '자막 있는 본편 1개 + 자막 없는 버전 1개 + 썸네일 1장']);
     rows.push(['첫 1초', '인사·로고·배경 컷 금지 · 0.5초 안에 자막 · 첫 문장은 단정형']);
     rows.push(['세이프존', '상·하단 20% 비움(핵심 피사체는 가운데 60%) · 자막은 아래 22%, 위 12%는 비움']);
     if (S(sp.main_font)) rows.push(['메인 폰트', S(sp.main_font)]);
     if (S(sp.accent_font)) rows.push(['강조 폰트', S(sp.accent_font)]);
     if (A(sp.caption_rules).length) rows.push(['자막 규칙', A(sp.caption_rules).map(function (x) { return S(O(x).text || x); }).join(' / ')]);
-    else rows.push(['자막 규칙', '아래에서 22% · 위쪽 12%는 비움 · 한 줄 5~7자(최대 14자) · 말 시작 +0.1초 등장 · 마침표 없이 구어체']);
+    else rows.push(['자막 규칙', '한 줄 10자 이내(최대 14자) · 한 화면 두 줄 이내 · 아래에서 22% · 위쪽 12%는 비움 · 말 시작 +0.1초 등장 · 마침표 없이 구어체']);
+    rows.push(['커버 제목', (covers.length
+      ? covers.map(function (t, i) { return (i + 1) + ') ' + t + ' (' + t.length + '자)'; }).join(' / ')
+      : '2개 · 각 12자 이내') + ' · 커버(썸네일)에 그대로 올리는 제목이에요']);
     var th = O(p.thumbnail_guide);
     if (S(th.text) || S(th.note)) rows.push(['썸네일 규칙', [S(th.text).replace(/\n/g, ' / '), S(th.note)].filter(Boolean).join(' — ')]);
     rows.push(['무음 검수', '소리 끄고 처음부터 끝까지 봤을 때 자막만으로 이해되는지 확인']);
     if (S(sp.cut_transition)) rows.push(['컷·전환', S(sp.cut_transition)]);
     if (S(sp.music)) rows.push(['사운드', S(sp.music)]);
     if (S(sp.color)) rows.push(['색감', S(sp.color)]);
-    if (S(sp.ending)) rows.push(['엔딩', S(sp.ending)]);
+    rows.push(['엔딩', S(sp.ending) || '"팔로우하세요" 대신 팔로우하면 뭘 더 얻는지 한 문장 (이득형 마무리)']);
     return rows;
   }
 
@@ -1112,6 +1182,10 @@ window.Studio3 = (function () {
       if (t.indexOf('썸네일') < 0) {
         var th = O(p.thumbnail_guide);
         if (S(th.text) || S(th.note)) t += '\n\n■ 썸네일 규칙\n· 문구: ' + S(th.text).replace(/\n/g, ' / ') + (S(th.note) ? '\n· 배치: ' + S(th.note) : '');
+      }
+      var covers = coverTitlesOf(item);
+      if (covers.length && t.indexOf('커버 제목') < 0) {
+        t += '\n\n■ 릴스 커버 제목 (각 12자 이내)\n' + covers.map(function (x, i) { return '· ' + (i + 1) + ') ' + x + ' (' + x.length + '자)'; }).join('\n');
       }
       return t;
     }
@@ -1405,6 +1479,12 @@ window.Studio3 = (function () {
     specTab: specTab,
     copyPayload: copyPayload,
     claimsOf: claimsOf,
-    openSim: openSim
+    openSim: openSim,
+    coverTitles: coverTitlesOf,
+    mindOf: mindOf,
+    charRange: charRange,
+    charsOf: charsOf,
+    volumeInner: volumeInner,
+    readSecOf: readSecOf
   };
 })();
