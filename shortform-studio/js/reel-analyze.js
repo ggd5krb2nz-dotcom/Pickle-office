@@ -144,6 +144,7 @@ window.ReelAnalyze = (function () {
         '</div>' +
       '</div>',
       foot: '<button class="btn btn--line" data-close="1">취소</button>' +
+        '<button class="btn btn--soft" data-rare-chatgpt="form">🤖 챗GPT로 분석하기</button>' +
         '<button class="btn btn--primary" data-rare-submit="1">분석 요청 저장</button>'
     });
     setTimeout(function () {
@@ -152,33 +153,78 @@ window.ReelAnalyze = (function () {
     }, 80);
   }
 
-  function submitRequest() {
-    var url = S((document.getElementById('rare-url') || {}).value).trim();
-    if (!url) { toast('릴스 링크를 넣어 주세요', { warn: true }); return; }
-    if (!/^https?:\/\//i.test(url)) { toast('http:// 또는 https:// 로 시작하는 링크를 넣어 주세요', { warn: true }); return; }
-    var cat = S((document.getElementById('rare-cat') || {}).value) || CATS[0] || '';
-    var item = {
-      id: newId(),
-      createdAt: new Date().toISOString(),
-      updatedAt: '',
-      status: 'requested',
-      url: url,
-      cat: cat,
+  function readForm() {
+    return {
+      url: S((document.getElementById('rare-url') || {}).value).trim(),
+      cat: S((document.getElementById('rare-cat') || {}).value) || CATS[0] || '',
       note: S((document.getElementById('rare-note') || {}).value).trim(),
       metrics: {
         views: S((document.getElementById('rare-views') || {}).value).trim(),
         likes: S((document.getElementById('rare-likes') || {}).value).trim(),
         comments: S((document.getElementById('rare-comments') || {}).value).trim(),
         followers: S((document.getElementById('rare-followers') || {}).value).trim()
-      },
+      }
+    };
+  }
+
+  function validUrl(url) {
+    if (!url) { toast('릴스 링크를 넣어 주세요', { warn: true }); return false; }
+    if (!/^https?:\/\//i.test(url)) { toast('http:// 또는 https:// 로 시작하는 링크를 넣어 주세요', { warn: true }); return false; }
+    return true;
+  }
+
+  function createRequest(data) {
+    var item = {
+      id: newId(),
+      createdAt: new Date().toISOString(),
+      updatedAt: '',
+      status: 'requested',
+      url: data.url,
+      cat: data.cat,
+      note: data.note,
+      metrics: data.metrics,
       analysis: null
     };
     state.items.push(item);
     write();
+    return item;
+  }
+
+  function submitRequest() {
+    var data = readForm();
+    if (!validUrl(data.url)) return;
+    var item = createRequest(data);
     if (ui().closeModal) ui().closeModal();
     openDetail(item.id);
     toast('분석 요청을 저장했어요 · 피클이 채우면 여기서 바로 볼 수 있어요', { ms: 3800 });
     if (window.ReelLibrary && window.ReelLibrary.refreshList) window.ReelLibrary.refreshList();
+  }
+
+  /* ── 🤖 챗GPT로 분석하기 (피클 토큰 0) ─────────────────────── */
+  function chatGptFromForm() {
+    var data = readForm();
+    if (!validUrl(data.url)) return;
+    var item = createRequest(data);
+    if (ui().closeModal) ui().closeModal();
+    openDetail(item.id);
+    if (window.ReelLibrary && window.ReelLibrary.refreshList) window.ReelLibrary.refreshList();
+    startChatGpt(item);
+  }
+
+  function startChatGpt(item) {
+    if (!window.ChatGPTBridge) {
+      toast('챗GPT 연동을 불러오지 못했어요 · 새로고침해 주세요', { warn: true });
+      return;
+    }
+    window.ChatGPTBridge.openReel({
+      item: item,
+      apply: function (obj) { return saveAnalysis(item.id, obj); },
+      onSaved: function () {
+        openDetail(item.id);
+        if (window.ReelLibrary && window.ReelLibrary.refreshList) window.ReelLibrary.refreshList();
+        toast('🤖 챗GPT 분석을 넣었어요 · 7가지가 열렸습니다', { ms: 3400 });
+      }
+    });
   }
 
   /* ── 분석 결과 정규화 (여러 모양을 받아 줍니다) ──────────────── */
@@ -518,6 +564,7 @@ window.ReelAnalyze = (function () {
       sub: (item.cat || '업종 미지정') + ' · ' + (done ? '7가지 분석' : '요청됨 · 기본 구조 프리뷰'),
       body: '<div class="rare-detail">' + detailBody(item) + '</div>',
       foot: '<button class="btn btn--line" data-rare-copy="' + esc(id) + '">요청 문구 복사</button>' +
+        '<button class="btn btn--soft" data-rare-chatgpt="' + esc(id) + '">🤖 챗GPT로 분석하기</button>' +
         '<button class="btn btn--soft" data-rare-paste="' + esc(id) + '">분석 결과 붙여넣기</button>' +
         '<button class="btn btn--ghost btn--sm" data-rare-del="' + esc(id) + '">삭제</button>' +
         '<button class="btn btn--primary" data-close="1">닫기</button>'
@@ -666,6 +713,17 @@ window.ReelAnalyze = (function () {
 
     var sub = t.closest('[data-rare-submit]');
     if (sub) { e.preventDefault(); submitRequest(); return; }
+
+    var cg = t.closest('[data-rare-chatgpt]');
+    if (cg) {
+      e.preventDefault();
+      var who = cg.getAttribute('data-rare-chatgpt');
+      if (who === 'form') { chatGptFromForm(); return; }
+      var cgItem = get(who);
+      if (!cgItem) { toast('분석 요청을 찾지 못했어요', { warn: true }); return; }
+      startChatGpt(cgItem);
+      return;
+    }
 
     var nw = t.closest('[data-rare-new]');
     if (nw) { e.preventDefault(); openRequest(); return; }

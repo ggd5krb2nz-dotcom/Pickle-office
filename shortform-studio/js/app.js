@@ -909,7 +909,8 @@
         (step.type !== 'final' && step.type !== 'choice' && !step.def
           ? '<button class="skip" data-act="wizard-skip">건너뛰기</button>' : '') +
         (step.type === 'final'
-          ? '<button class="btn btn--primary btn--lg" data-act="submit">' + iconSpark() + '피클에게 기획안 요청하기</button>'
+          ? '<button class="btn btn--line cgb-wizard-btn" data-act="chatgpt-plan">🤖 챗GPT로 뽑기<span class="cgb-zero">피클 토큰 0</span></button>' +
+            '<button class="btn btn--primary btn--lg" data-act="submit">' + iconSpark() + '피클에게 기획안 요청하기</button>'
           : '<button class="btn btn--primary" data-act="wizard-next">다음' + (idx === STEPS.length - 2 ? ' (마지막 확인)' : '') + ' →</button>') +
       '</div>' +
     '</div>';
@@ -985,6 +986,10 @@
         out += '<div class="review">' + rows + '</div>';
         out += '<div style="margin-top:16px">' + control + '</div>';
         out += '<p class="hint" style="margin-top:12px">요청하면 저장소에 <b>요청됨</b>으로 저장되고, 피클이 채팅방에서 기획안을 채워 넣어요. 완성되면 이 앱에 <b>완료됨</b>으로 표시됩니다.</p>';
+        out += '<div class="cgb-note">' +
+          '<b>🤖 챗GPT로 바로 만들기 — 피클 토큰 0</b>' +
+          '<p>피클을 거치지 않고 챗GPT(웹·앱)에서 기획안을 만들 수 있어요 · 아래 <b>🤖 챗GPT로 뽑기</b>를 누르면 14단계 답변과 마스터 규칙이 담긴 프롬프트가 나오고, 챗GPT 답변을 그대로 붙여넣으면 이 스튜디오에 <b>완료됨</b>으로 저장돼요</p>' +
+        '</div>';
         return out;
       }
 
@@ -1098,6 +1103,69 @@
     if (!state.tableMissing) loadPlans();
   }
 
+  /* ── 🤖 챗GPT로 뽑기 (피클 토큰 0) ───────────────────────────
+     위자드 14단계 답변 · 요청 대기 기획안 · 완성된 기획안 모두에서
+     프롬프트를 만들어 챗GPT로 넘기고, 돌아온 plan JSON을 저장합니다. */
+  function openChatGPTPlan() {
+    if (!window.ChatGPTBridge) {
+      toast('챗GPT 연동을 불러오지 못했어요 · 새로고침해 주세요', { warn: true });
+      return;
+    }
+    readWizardInputs();
+    var inWizard = state.view === 'wizard';
+    var cur = state.current || {};
+    var editing = !inWizard && cur.id && !cur.sample;
+    var brief = inWizard ? buildBrief() : O(cur.brief);
+    var title = inWizard
+      ? S(state.wizard.title || wizardTitle()).trim().slice(0, 120)
+      : S(cur.title).trim().slice(0, 120);
+
+    if (!Object.keys(brief).length) {
+      toast('요청 내용이 비어 있어요 · 앞 단계를 먼저 채워 주세요', { warn: true });
+      return;
+    }
+
+    window.ChatGPTBridge.openPlan({
+      brief: brief,
+      title: title || '새 릴스 기획안',
+      save: async function (plan) {
+        var cl = db();
+        if (!cl) return { ok: false, error: '로그인이 필요해요 · 다시 로그인해 주세요' };
+
+        if (editing) {
+          var up = await cl.from(TABLE)
+            .update({ plan: plan, status: 'completed' })
+            .eq('id', cur.id)
+            .select('id,title,status,brief,plan,created_at,updated_at')
+            .single();
+          if (up.error) return { ok: false, error: describeDbError(up.error).text };
+          return { ok: true, row: up.data };
+        }
+
+        var ins = await cl.from(TABLE)
+          .insert({ title: title || '새 릴스 기획안', status: 'completed', brief: brief, plan: plan })
+          .select('id,title,status,brief,plan,created_at,updated_at')
+          .single();
+        if (ins.error) return { ok: false, error: describeDbError(ins.error).text };
+        return { ok: true, row: ins.data };
+      },
+      onSaved: function (row) {
+        if (!row || !row.id) { toast('🤖 챗GPT 기획안을 저장했어요', { ms: 3200 }); return; }
+        state.plans = state.plans.filter(function (p) { return p.id !== row.id; });
+        state.plans.unshift(row);
+        state.view = 'detail';
+        state.current = row;
+        state.currentId = row.id;
+        state.tab = 'plan';
+        state.wizard = { step: 0, answers: {}, title: '' };
+        render();
+        window.scrollTo({ top: 0 });
+        toast('🤖 챗GPT 기획안을 저장했어요 · 완료됨으로 바뀌었습니다', { ms: 3800 });
+        loadPlans();
+      }
+    });
+  }
+
   /* ── 상세 ────────────────────────────────────────────────── */
   function renderDetail() {
     var item = state.current;
@@ -1184,8 +1252,11 @@
             '<button class="btn btn--line btn--sm" data-copy="방금 넣은 기획안 짜줘!">복사</button>' +
             '<button class="btn btn--line btn--sm" data-act="refresh-plan">새로고침</button>' +
           '</div>' +
-          '<p class="waiting__desc" style="margin-top:12px">피클이 보내준 <b>plan JSON</b>을 그대로 붙여넣으면 기획안 탭이 바로 열립니다.</p>' +
-          '<div style="margin-top:8px"><button class="btn btn--soft btn--sm" data-act="paste-plan">기획안 JSON 붙여넣기</button></div>' +
+          '<p class="waiting__desc" style="margin-top:12px">피클이 보내준 <b>plan JSON</b>을 그대로 붙여넣으면 기획안 탭이 바로 열립니다. 피클 토큰을 쓰지 않고 <b>🤖 챗GPT로 뽑기</b>를 눌러도 돼요</p>' +
+          '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">' +
+            '<button class="btn btn--soft btn--sm" data-act="paste-plan">기획안 JSON 붙여넣기</button>' +
+            '<button class="btn btn--line btn--sm" data-act="chatgpt-plan">🤖 챗GPT로 뽑기 (피클 토큰 0)</button>' +
+          '</div>' +
         '</div>' +
       '</div>' +
       (rows ? '<div><p class="section-title" style="margin-bottom:10px">보낸 요청 내용</p><div class="review">' + rows + '</div></div>' : '') +
@@ -1595,7 +1666,8 @@
     if (!rows.length) return '<div class="empty"><div class="empty__icon">📄</div>요청 내용이 없어요.</div>';
     return '<section class="section" style="margin-top:0"><div class="section__head"><h3>요청할 때 적은 내용</h3>' +
       '<button class="btn btn--line btn--sm" data-act="copy-brief">전체 복사</button>' +
-      (item.sample ? '' : '<button class="btn btn--line btn--sm" data-act="paste-plan" style="margin-left:6px">기획안 JSON 수정</button>') + '</div>' +
+      (item.sample ? '' : '<button class="btn btn--line btn--sm" data-act="paste-plan" style="margin-left:6px">기획안 JSON 수정</button>' +
+        '<button class="btn btn--line btn--sm" data-act="chatgpt-plan" style="margin-left:6px">🤖 챗GPT로 다시 뽑기</button>') + '</div>' +
       '<div class="kv">' + rows.join('') + '</div></section>';
   }
 
@@ -1737,6 +1809,7 @@
       case 'wizard-prev': wizardPrev(); break;
       case 'wizard-skip': wizardSkip(); break;
       case 'submit': submitPlan(t); break;
+      case 'chatgpt-plan': openChatGPTPlan(); break;
       case 'refresh-plan':
         if (state.currentId && state.currentId !== 'sample') openPlanById(state.currentId);
         break;
