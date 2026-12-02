@@ -4,10 +4,10 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>픽셀 사무실 · 합동 비서실</title>
-<meta name="description" content="피클과 뮤즈가 함께 쓰는 픽셀 사무실 합동 비서실 — 로그인 후 실시간 채팅" />
+<meta name="description" content="피클 · 뮤즈 · 지피가 함께 쓰는 픽셀 사무실 합동 비서실 — 로그인 후 실시간 채팅" />
 <meta name="theme-color" content="#F5F7FA" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%2320B2AA'/%3E%3Ccircle cx='5.5' cy='6.5' r='1.6' fill='%23fff'/%3E%3Ccircle cx='10.5' cy='6.5' r='1.6' fill='%23fff'/%3E%3Crect x='4.8' y='6' width='1.4' height='2.2' fill='%23123C38'/%3E%3Crect x='9.6' y='6' width='1.4' height='2.2' fill='%23123C38'/%3E%3Crect x='7' y='10' width='2' height='1.2' fill='%23FF8C42'/%3E%3C/svg%3E" />
-<link rel="stylesheet" href="css/styles.css?v=4" />
+<link rel="stylesheet" href="css/styles.css?v=5" />
 <script>
   /* 세션 확인이 끝나기 전에는 앱(채팅·사무실)을 화면에 그리지 않습니다.
      로그인 전 대화 내용이 한 프레임이라도 비치지 않도록 첫 페인트 전에 잠급니다. */
@@ -35,7 +35,7 @@
     </div>
 
     <h1 class="gate__title" id="gate-title">합동 비서실</h1>
-    <p class="gate__desc" id="gate-desc">피클 · 뮤즈의 방<br>이메일과 비밀번호로 들어와 주세요</p>
+    <p class="gate__desc" id="gate-desc">피클 · 뮤즈 · 지피의 방<br>이메일과 비밀번호로 들어와 주세요</p>
 
     <div class="gate__fields">
       <label class="gate__field">
@@ -88,6 +88,11 @@
           <span class="scene-chip__name">뮤즈</span>
           <span class="scene-chip__state" id="state-muse">대기 중</span>
         </button>
+        <button type="button" class="scene-chip scene-chip--gp" id="chip-gp" data-who="gp" data-status="idle" aria-label="지피 호출">
+          <span class="scene-chip__dot" aria-hidden="true"></span>
+          <span class="scene-chip__name">지피</span>
+          <span class="scene-chip__state" id="state-gp">대기 중</span>
+        </button>
       </div>
     </section>
 
@@ -116,8 +121,20 @@
         <button type="button" class="member__call" data-mention="뮤즈">호출</button>
       </div>
 
+      <div class="member" data-who="gp">
+        <span class="member__avatar member__avatar--gp" aria-hidden="true">
+          <svg viewBox="0 0 16 16" width="22" height="22"><path d="M2.6 3.2l2.8 2.1L8 4.6l2.6.7 2.8-2.1-1 4.6c.7 1 1.1 2.2 1.1 3.5C13.5 13 11 15 8 15S2.5 13 2.5 11.3c0-1.3.4-2.5 1.1-3.5z" fill="#4FB6DC"/><path d="M4.4 2.9l1.7 1.4-.7 1.2zM11.6 2.9L9.9 4.3l.7 1.2z" fill="#FF7A63"/><ellipse cx="8" cy="10.4" rx="3.6" ry="2.6" fill="#FCF9F2" opacity=".45"/><ellipse cx="5.8" cy="7.7" rx="1.5" ry="1.7" fill="#fff"/><ellipse cx="10.2" cy="7.7" rx="1.5" ry="1.7" fill="#fff"/><rect x="5.1" y="7.2" width="1.3" height="2.2" fill="#1C5468"/><rect x="9.6" y="7.2" width="1.3" height="2.2" fill="#1C5468"/><rect x="4.4" y="9.4" width="7.2" height="1.6" fill="#FF7A63"/></svg>
+        </span>
+        <span class="member__text">
+          <b>지피</b>
+          <span class="member__role">지피 님의 비서</span>
+        </span>
+        <span class="member__state" id="member-state-gp">대기 중</span>
+        <button type="button" class="member__call" data-mention="지피">호출</button>
+      </div>
+
       <p class="side__note">
-        캐릭터를 누르면 <b>@멘션</b>이 입력돼요. 두 비서가 같은 방에서 함께 일해요.
+        캐릭터를 누르면 <b>@멘션</b>이 입력돼요. 세 비서가 같은 방에서 함께 일해요.
       </p>
     </section>
   </aside>
@@ -130,6 +147,7 @@
           <p class="chat__sub">
             <span class="online online--pickle"><i aria-hidden="true"></i>피클</span>
             <span class="online online--muse"><i aria-hidden="true"></i>뮤즈</span>
+            <span class="online online--gp"><i aria-hidden="true"></i>지피</span>
             <span class="chat__dot" aria-hidden="true">·</span>
             <span id="conn-text">로그인 필요</span>
           </p>
@@ -155,15 +173,17 @@
           <button type="button" data-sender="user" class="is-active">나</button>
           <button type="button" data-sender="pickle">피클</button>
           <button type="button" data-sender="muse">뮤즈</button>
+          <button type="button" data-sender="gp">지피</button>
         </div>
         <div class="mentions" aria-label="멘션">
           <button type="button" class="mention mention--pickle" data-mention="피클">@피클</button>
           <button type="button" class="mention mention--muse" data-mention="뮤즈">@뮤즈</button>
+          <button type="button" class="mention mention--gp" data-mention="지피">@지피</button>
         </div>
       </div>
 
       <div class="composer__input">
-        <textarea id="input" rows="1" maxlength="2000" placeholder="@피클 또는 @뮤즈에게 말을 걸어 보세요" aria-label="메시지 입력"></textarea>
+        <textarea id="input" rows="1" maxlength="2000" placeholder="@피클 · @뮤즈 · @지피에게 말을 걸어 보세요" aria-label="메시지 입력"></textarea>
         <button type="submit" class="send" id="send" aria-label="보내기">
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M3.4 11.3 20 4.2c.8-.3 1.6.5 1.3 1.3l-7.1 16.6c-.3.8-1.5.8-1.8 0l-2.3-5.6-5.6-2.3c-.8-.3-.9-1.5-.1-1.9z" fill="currentColor"/></svg>
         </button>
@@ -180,10 +200,10 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/config.js?v=4"></script>
-<script src="js/vendor/supabase-2.58.0.min.js?v=4"></script>
-<script src="js/auth.js?v=4"></script>
-<script src="js/office.js?v=4"></script>
-<script src="js/app.js?v=4"></script>
+<script src="js/config.js?v=5"></script>
+<script src="js/vendor/supabase-2.58.0.min.js?v=5"></script>
+<script src="js/auth.js?v=5"></script>
+<script src="js/office.js?v=5"></script>
+<script src="js/app.js?v=5"></script>
 </body>
 </html>

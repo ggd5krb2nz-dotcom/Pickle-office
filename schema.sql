@@ -8,7 +8,7 @@ create extension if not exists pgcrypto;
 
 create table if not exists public.messages (
   id          uuid primary key default gen_random_uuid(),
-  sender      text not null check (sender in ('user', 'pickle', 'muse')),
+  sender      text not null check (sender in ('user', 'pickle', 'muse', 'gp')),
   content     text not null check (char_length(btrim(content)) between 1 and 2000),
   mentions    text[] not null default '{}',
   created_at  timestamptz not null default now()

@@ -18,8 +18,10 @@
   var DEMO_KEY = 'pickle-office.messages.v1';
   var MAX_DEMO = 300;
 
-  var NAMES = { user: '나', pickle: '피클', muse: '뮤즈' };
-  var WHO_TO_KEY = { '피클': 'pickle', '뮤즈': 'muse' };
+  var NAMES = { user: '나', pickle: '피클', muse: '뮤즈', gp: '지피' };
+  var WHO_TO_KEY = { '피클': 'pickle', '뮤즈': 'muse', '지피': 'gp' };
+  var KEY_TO_NAME = { pickle: '피클', muse: '뮤즈', gp: '지피' };
+  var SENDERS = ['pickle', 'muse', 'gp'];
 
   var AVATARS = {
     user:
@@ -40,7 +42,15 @@
       '<rect x="7.2" y="10.4" width="1.6" height="1" fill="#C4696E"/>' +
       '<rect x="10.9" y="3.6" width="2.4" height="1" fill="#F0C05A"/>' +
       '<path d="M2 16c.6-3 3-4.4 6-4.4s5.4 1.4 6 4.4z" fill="#242B45"/>' +
-      '<rect x="7.4" y="12" width="1.2" height="1.6" fill="#F0C05A"/></svg>'
+      '<rect x="7.4" y="12" width="1.2" height="1.6" fill="#F0C05A"/></svg>',
+    gp:
+      '<svg viewBox="0 0 16 16" width="18" height="18"><path d="M2.6 3.2l2.8 2.1L8 4.6l2.6.7 2.8-2.1-1 4.6c.7 1 1.1 2.2 1.1 3.5C13.5 13 11 15 8 15S2.5 13 2.5 11.3c0-1.3.4-2.5 1.1-3.5z" fill="#4FB6DC"/>' +
+      '<path d="M4.4 2.9l1.7 1.4-.7 1.2zM11.6 2.9L9.9 4.3l.7 1.2z" fill="#FF7A63"/>' +
+      '<ellipse cx="8" cy="10.4" rx="3.6" ry="2.6" fill="#FCF9F2" opacity=".45"/>' +
+      '<ellipse cx="5.8" cy="7.7" rx="1.5" ry="1.7" fill="#fff"/><ellipse cx="10.2" cy="7.7" rx="1.5" ry="1.7" fill="#fff"/>' +
+      '<rect x="5.1" y="7.2" width="1.3" height="2.2" fill="#1C5468"/><rect x="9.6" y="7.2" width="1.3" height="2.2" fill="#1C5468"/>' +
+      '<rect x="3.4" y="10.2" width="1.6" height="2" fill="#FF7A63"/>' +
+      '<rect x="4.4" y="9.4" width="7.2" height="1.6" fill="#FF7A63"/></svg>'
   };
 
   var logEl = document.getElementById('log');
@@ -106,7 +116,7 @@
       var href = m.indexOf('http') === 0 ? m : 'https://' + m;
       return '<a href="' + href + '" target="_blank" rel="noopener noreferrer">' + m + '</a>';
     });
-    out = out.replace(/@(피클|뮤즈)/g, function (m, name) {
+    out = out.replace(/@(피클|뮤즈|지피)/g, function (m, name) {
       return '<span class="tag">@' + name + '</span>';
     });
     return out;
@@ -146,6 +156,7 @@
     var min = 60000;
     return [
       { id: uid(), sender: 'muse', content: '사무실 세팅 끝났어요 ☕\n오늘 할 일은 제가 정리해서 올려둘게요.', mentions: [], created_at: new Date(now - 46 * min).toISOString() },
+      { id: uid(), sender: 'gp', content: '지피도 자리 잡았습니다! 자료 조사 필요한 거 있으면 불러 주세요.', mentions: [], created_at: new Date(now - 44 * min).toISOString() },
       { id: uid(), sender: 'pickle', content: '좋아! 나는 스레드 초안이랑 보고서 마무리할게.', mentions: [], created_at: new Date(now - 41 * min).toISOString() },
       { id: uid(), sender: 'muse', content: '@피클 오후 3시에 회의 자료 필요하다고 연락 왔어요.', mentions: ['피클'], created_at: new Date(now - 33 * min).toISOString() },
       { id: uid(), sender: 'user', content: '@피클 둘 다 확인 부탁해. 2시 50분에 다시 알려줘.', mentions: ['피클'], created_at: new Date(now - 30 * min).toISOString() },
@@ -173,7 +184,7 @@
   /* ── 메시지 모델 ────────────────────────────────────────── */
   function normalize(raw) {
     var sender = raw && raw.sender;
-    if (sender !== 'pickle' && sender !== 'muse') sender = 'user';
+    if (SENDERS.indexOf(sender) < 0) sender = 'user';
     var mentions = raw && raw.mentions;
     if (!Array.isArray(mentions)) mentions = [];
     return {
@@ -187,7 +198,7 @@
 
   function isMentioned(text) {
     var names = [];
-    ['피클', '뮤즈'].forEach(function (n) {
+    ['피클', '뮤즈', '지피'].forEach(function (n) {
       if (text.indexOf('@' + n) >= 0) names.push(n);
     });
     return names;
@@ -300,7 +311,7 @@
     if (!state.items.length) {
       var empty = document.createElement('div');
       empty.className = 'day';
-      empty.textContent = '아직 대화가 없어요 · @피클 또는 @뮤즈에게 말을 걸어 보세요';
+      empty.textContent = '아직 대화가 없어요 · @피클 · @뮤즈 · @지피에게 말을 걸어 보세요';
       frag.appendChild(empty);
     }
 
@@ -445,13 +456,27 @@
       .then(done)
       .catch(function (err) {
         console.warn('[send]', err);
-        toast(state.signedIn
-          ? '보내지 못했어요 · 연결 상태를 확인해 주세요'
-          : '로그인이 풀렸어요 · 다시 로그인해 주세요');
+        toast(sendErrorText(err));
         inputEl.value = text;
         autoGrow();
         setSending(false);
       });
+  }
+
+  /* DB가 'gp' 같은 새 작성자를 아직 모를 때(CHECK 제약) 안내 */
+  function sendErrorText(err) {
+    var code = String((err && (err.code || err.error_code)) || '');
+    var text = String((err && (err.message || err.details)) || '');
+    var low = text.toLowerCase();
+    if (code === '23514' || low.indexOf('check constraint') >= 0 || low.indexOf('violates check') >= 0) {
+      return '지피는 아직 DB 준비가 필요해요 · 관리자에게 sender CHECK 제약 SQL 실행을 요청해 주세요';
+    }
+    if (code === '42501' || low.indexOf('permission denied') >= 0 || low.indexOf('row-level security') >= 0) {
+      return '이 계정에는 저장 권한이 없어요 · 로그인 상태를 확인해 주세요';
+    }
+    return state.signedIn
+      ? '보내지 못했어요 · 연결 상태를 확인해 주세요'
+      : '로그인이 풀렸어요 · 다시 로그인해 주세요';
   }
 
   function autoGrow() {
@@ -547,7 +572,7 @@
       });
       if (inputEl) {
         inputEl.placeholder = state.sender === 'user'
-          ? '@피클 또는 @뮤즈에게 말을 걸어 보세요'
+          ? '@피클 · @뮤즈 · @지피에게 말을 걸어 보세요'
           : NAMES[state.sender] + '(으)로 남길 메시지를 입력하세요';
         inputEl.focus();
       }
@@ -563,7 +588,7 @@
   document.querySelectorAll('.scene-chip').forEach(function (chip) {
     chip.addEventListener('click', function () {
       var who = chip.getAttribute('data-who');
-      insertMention(who === 'pickle' ? '피클' : '뮤즈');
+      insertMention(KEY_TO_NAME[who] || '피클');
       if (window.OfficeScene) {
         window.OfficeScene.setStatus(who, 'idle');
         window.OfficeScene.call(who, 2500);

@@ -1,8 +1,9 @@
 /* ─────────────────────────────────────────────────────────────
    픽셀 사무실 장면 (Canvas 2D · 외부 라이브러리 없음)
-   - 192px 폭의 논리 해상도에 그린 뒤 확대해서 픽셀 느낌 유지
+   - 240px 폭의 논리 해상도에 그린 뒤 확대해서 픽셀 느낌 유지
    - 무대 크기에 맞춰 방의 세로 길이(H)가 늘고 줄어듦
    - 캐릭터 상태: idle(대기 중) / working(작성 중) / call(@호출 확인)
+   - 세 비서: 피클(민트·오렌지) · 뮤즈(라벤더·네이비) · 지피(스카이·코랄)
    ───────────────────────────────────────────────────────────── */
 (function () {
   'use strict';
@@ -11,8 +12,8 @@
   var stage = document.getElementById('stage');
   if (!canvas || !stage) return;
 
-  var W = 192;
-  var H = 120;
+  var W = 240;
+  var H = 150;
 
   var view = canvas.getContext('2d');
   var buf = document.createElement('canvas');
@@ -45,6 +46,11 @@
     navy: '#242B45',
     navyLight: '#333C5C',
     gold: '#F0C05A',
+    sky: '#4FB6DC',
+    skyLight: '#96DFF3',
+    skyDark: '#2C86AC',
+    coral: '#FF7A63',
+    coralDark: '#D8503A',
     ink: '#2B3140',
     cream: '#FCF9F2',
     leaf: '#4E9F6B',
@@ -117,8 +123,10 @@
   /* ── 캐릭터 상태 ────────────────────────────────────────── */
   var S = {
     pickle: { status: 'idle', until: 0, blinkUntil: 0, nextBlink: 2.4, nextIdle: 16 },
-    muse: { status: 'idle', until: 0, blinkUntil: 0, nextBlink: 3.6, nextIdle: 24 }
+    muse: { status: 'idle', until: 0, blinkUntil: 0, nextBlink: 3.6, nextIdle: 24 },
+    gp: { status: 'idle', until: 0, blinkUntil: 0, nextBlink: 3.1, nextIdle: 20 }
   };
+  var WHO = ['pickle', 'muse', 'gp'];
 
   var LABEL = { idle: '대기 중', working: '작성 중', call: '@호출 확인' };
 
@@ -156,20 +164,32 @@
     L.deskTop = L.wall + Math.round(Math.min(22, (H - L.wall) * 0.33));
     L.charY = L.deskTop + 5;
 
+    /* 책상 3개: 폭 50, 양끝 여백 28, 사이 간격 17 → 28 / 95 / 162 */
+    var dw = 50, margin = 28, gap = 17;
     L.desks = [
-      { x: 24, w: 54, cx: 51, who: 'pickle', accent: C.mint, glow: 'rgba(90,220,210,0.9)', monitor: 'left' },
-      { x: 114, w: 54, cx: 141, who: 'muse', accent: C.violet, glow: 'rgba(179,167,255,0.9)', monitor: 'right' }
+      { x: margin, w: dw, cx: margin + dw / 2, who: 'pickle', accent: C.mint, glow: 'rgba(90,220,210,0.9)', monitor: 'left' },
+      { x: margin + dw + gap, w: dw, cx: margin + dw + gap + dw / 2, who: 'muse', accent: C.violet, glow: 'rgba(179,167,255,0.9)', monitor: 'right' },
+      { x: margin + (dw + gap) * 2, w: dw, cx: margin + (dw + gap) * 2 + dw / 2, who: 'gp', accent: C.sky, glow: 'rgba(150,223,243,0.9)', monitor: 'left' }
     ];
 
     L.win = {
-      x: 70,
+      x: Math.round(W / 2 - 26),
       y: Math.round(L.wall * 0.14),
       w: 52,
       h: Math.max(22, Math.round(L.wall * 0.52))
     };
 
+    /* 벽 장식 · 가구 위치 (폭에 맞춰 배치) */
+    L.posterL = 28;
+    L.posterR = W - 44;
+    L.clock = Math.round(W * 0.70);
+    L.coffee = { x: 2, w: 20 };
+    L.plantCx = W - 14;
+    L.console = { x: Math.round(W / 2 - 12), w: 24 };
+
     var rugY = Math.min(H - 27, L.deskTop + 32);
-    L.rug = { x: 46, y: rugY, w: 100, h: 21 };
+    var rugW = Math.min(112, W - 40);
+    L.rug = { x: Math.round((W - rugW) / 2), y: rugY, w: rugW, h: 21 };
     L.showRug = rugY >= L.deskTop + 14 && rugY + 8 < H - 4;
   }
 
@@ -273,6 +293,11 @@
       px(x + w / 2 + 2, y + h * 0.46, 2, 3, '#FFFFFF');
       px(x + w / 2 - 1, y + h * 0.6, 3, 1, C.gold);
       px(x + 3, y + h - 5, w - 6, 1, C.violet, 0.45);
+    } else if (kind === 'gp') {
+      ell(x + w / 2, y + h * 0.58, w * 0.24, h * 0.23, C.sky, 0.9);
+      px(x + w / 2 - 3, y + h * 0.52, 2, 3, '#FFFFFF');
+      px(x + w / 2 + 2, y + h * 0.52, 2, 3, '#FFFFFF');
+      px(x + w / 2 - 4, y + h * 0.85, w * 0.36, 1, C.coral);
     } else {
       px(x + 3, y + 3, w - 6, 2, C.gold, 0.7);
       for (var r = 0; r < 3; r++) px(x + 4, y + 8 + r * 3, w - 8, 1, '#D9CFBB');
@@ -281,11 +306,11 @@
 
   function drawWallDecor() {
     var top = Math.round(L.wall * 0.26);
-    if (L.wall >= 52) {
-      poster(26, top, 20, 18, 'pickle');
-      poster(146, top, 20, 18, 'muse');
+    if (L.wall >= 46) {
+      poster(L.posterL, top, 20, 18, 'pickle');
+      poster(L.posterR, top, 20, 18, 'gp');
     }
-    var cxk = 133, cyk = top + 8;
+    var cxk = L.clock, cyk = top + 8;
     ell(cxk, cyk, 6, 6, '#C7B294', 0.9);
     ell(cxk, cyk, 5, 5, '#F7F2E6');
     px(cxk, cyk - 3, 1, 4, '#5B5346');
@@ -295,7 +320,7 @@
 
   /* ── 창 아래 낮은 수납장 ────────────────────────────────── */
   function drawConsole() {
-    var x = 84, w = 24, top = L.deskTop - 8;
+    var x = L.console.x, w = L.console.w, top = L.deskTop - 8;
     ell(x + w / 2, top + 17, w / 2 - 2, 2.5, 'rgba(65,42,20,0.14)');
     px(x - 1, top, w + 2, 2, C.woodLight);
     px(x, top + 2, w, 14, C.wood);
@@ -319,7 +344,7 @@
 
   /* ── 탕비실(커피) ───────────────────────────────────────── */
   function drawCoffeeCorner(t) {
-    var x = 2, w = 19;
+    var x = L.coffee.x, w = L.coffee.w;
     var top = L.deskTop - 17;
 
     // 캐비닛
@@ -364,7 +389,7 @@
 
   /* ── 화분 ───────────────────────────────────────────────── */
   function drawPlant(t) {
-    var cx = 179, potTop = L.deskTop - 9;
+    var cx = L.plantCx, potTop = L.deskTop - 9;
     ell(cx, potTop + 9, 8, 2, 'rgba(70,45,25,0.16)');
     rrect(cx - 7, potTop, 14, 9, 2, C.pot);
     px(cx - 7, potTop, 14, 2, '#DB8B60');
@@ -396,7 +421,7 @@
   }
 
   function drawMeetingTable(t) {
-    var cx = 96;
+    var cx = Math.round(W / 2);
     var ty = L.rug.y + 8;
 
     ell(cx, ty + 9, 15, 3, 'rgba(70,45,25,0.14)');
@@ -428,7 +453,7 @@
 
   function drawStools() {
     var y = L.rug.y + 17;
-    [76, 116].forEach(function (cx) {
+    [Math.round(W / 2) - 20, Math.round(W / 2) + 20].forEach(function (cx) {
       ell(cx, y + 2, 4, 1.2, 'rgba(70,45,25,0.12)');
       px(cx - 3, y + 1, 1, 3, C.woodDark);
       px(cx + 2, y + 1, 1, 3, C.woodDark);
@@ -644,6 +669,99 @@
     if (calling && !reduced) drawSparkles(cx + 13, y - 35, t, C.violetLight);
   }
 
+  /* ── 지피 ───────────────────────────────────────────────── */
+  function drawGp(cx, baseY, t) {
+    var s = S.gp;
+    var working = s.status === 'working';
+    var calling = s.status === 'call';
+    var bob = reduced ? 0 : Math.round(Math.sin(t * 2.4 + 0.6) * 0.9);
+    var y = baseY + bob + (calling ? -2 : 0);
+    var blink = t < s.blinkUntil;
+
+    if (calling) {
+      var p = (Math.sin(t * 5) + 1) / 2;
+      ell(cx, y - 12, 17, 15, C.coral, 0.04 + 0.04 * p);
+      ell(cx, y - 12, 14, 12, C.coral, 0.05 + 0.05 * p);
+    } else {
+      ell(cx, y - 12, 14.5, 12.5, C.skyLight, 0.16);
+      ell(cx, y - 12, 11.5, 10, C.skyLight, 0.10);
+    }
+
+    // 귀 (뾰족한 고양이 귀)
+    drawTri(cx - 7, y - 25, y - 18, 2.6, C.sky);
+    drawTri(cx + 7, y - 25, y - 18, 2.6, C.sky);
+    drawTri(cx - 7, y - 23, y - 19, 1.1, C.coral, 0.75);
+    drawTri(cx + 7, y - 23, y - 19, 1.1, C.coral, 0.75);
+
+    // 몸통 (하늘색 · 코랄 스카프)
+    ell(cx, y - 11, 10, 9.5, C.sky);
+    ell(cx, y - 6.5, 8.5, 4, C.skyDark, 0.22);
+    ell(cx - 4, y - 16, 3, 2.4, C.skyLight, 0.55);
+    ell(cx, y - 9.5, 6.2, 4.2, C.cream, 0.30);
+
+    // 꼬리 (책상 뒤로 빼꼼)
+    px(cx + 9, y - 7, 3, 2, C.skyDark);
+    px(cx + 11, y - 9, 2, 3, C.skyDark);
+
+    // 팔
+    if (working && !reduced) {
+      var a = Math.sin(t * 11) > 0 ? 0 : 1;
+      px(cx - 11, y - 11 - a, 3, 3, C.sky);
+      px(cx + 8, y - 11 - (1 - a), 3, 3, C.sky);
+    } else if (calling) {
+      px(cx + 9, y - 24, 3, 9, C.skyDark);
+      ell(cx + 10.5, y - 25, 2.2, 2, C.skyLight);
+      px(cx + 9, y - 16, 3, 2, C.sky);
+    } else {
+      px(cx - 11, y - 9, 3, 3, C.sky);
+      px(cx + 8, y - 9, 3, 3, C.sky);
+    }
+
+    // 스카프
+    px(cx - 8, y - 10, 16, 2, C.coral);
+    px(cx - 8, y - 10, 16, 1, '#FF9C89');
+    px(cx + 2, y - 8, 4, 2, C.coralDark);
+
+    // 눈
+    if (blink) {
+      px(cx - 6, y - 14, 4, 1, '#1C5468');
+      px(cx + 2, y - 14, 4, 1, '#1C5468');
+    } else {
+      ell(cx - 4, y - 14, 2.4, 2.6, '#FFFFFF');
+      ell(cx + 4, y - 14, 2.4, 2.6, '#FFFFFF');
+      var look = working ? 1 : 0;
+      px(cx - 5 + look, y - 15, 2, 3, '#1C5468');
+      px(cx + 3 + look, y - 15, 2, 3, '#1C5468');
+      px(cx - 4 + look, y - 16, 1, 1, '#FFFFFF');
+      px(cx + 4 + look, y - 16, 1, 1, '#FFFFFF');
+    }
+
+    // 볼 · 입
+    ell(cx - 7.5, y - 8.5, 1.7, 1, C.coral, 0.40);
+    ell(cx + 7.5, y - 8.5, 1.7, 1, C.coral, 0.40);
+
+    if (calling) {
+      ell(cx, y - 7, 1.8, 2, '#1C5468');
+    } else {
+      px(cx - 2, y - 8, 1, 1, '#1C5468');
+      px(cx - 1, y - 7, 3, 1, '#1C5468');
+      px(cx + 2, y - 8, 1, 1, '#1C5468');
+    }
+
+    if (calling && !reduced) drawSparkles(cx + 12, y - 26, t, C.skyLight);
+  }
+
+  /* 꼭짓점 위·아래가 뾰족한 픽셀 삼각형(귀) */
+  function drawTri(cx, tipY, baseY, halfW, col, alpha) {
+    if (alpha !== undefined) b.globalAlpha = alpha;
+    var rows = Math.max(1, Math.round(baseY - tipY));
+    for (var i = 0; i <= rows; i++) {
+      var w = Math.max(1, Math.round(halfW * 2 * (i / rows)));
+      px(cx - w / 2, tipY + i, w, 1, col);
+    }
+    if (alpha !== undefined) b.globalAlpha = 1;
+  }
+
   function drawSparkles(x, y, t, col) {
     for (var i = 0; i < 4; i++) {
       var ang = t * 2 + i * 1.57;
@@ -682,7 +800,7 @@
 
   /* ── 상태 갱신 ──────────────────────────────────────────── */
   function tickStatus(t) {
-    ['pickle', 'muse'].forEach(function (key) {
+    WHO.forEach(function (key) {
       var s = S[key];
       if (s.until && t > s.until) {
         s.status = 'idle';
@@ -721,10 +839,10 @@
 
     for (var i = 0; i < L.desks.length; i++) drawDeskShadow(L.desks[i]);
 
-    drawChair(L.desks[0].cx, L.charY);
-    drawChair(L.desks[1].cx, L.charY);
+    for (var c = 0; c < L.desks.length; c++) drawChair(L.desks[c].cx, L.charY);
     drawPickle(L.desks[0].cx, L.charY - 3, t);
     drawMuse(L.desks[1].cx, L.charY, t);
+    drawGp(L.desks[2].cx, L.charY - 2, t);
 
     for (var j = 0; j < L.desks.length; j++) {
       drawDesk(L.desks[j]);
@@ -745,8 +863,9 @@
     var oy = (rect.height - H * scale) / 2;
 
     var chips = [
-      { id: 'chip-pickle', x: L.desks[0].cx, y: L.charY - 26 },
-      { id: 'chip-muse', x: L.desks[1].cx, y: L.charY - 40 }
+      { id: 'chip-pickle', x: L.desks[0].cx, y: L.charY - 28 },
+      { id: 'chip-muse', x: L.desks[1].cx, y: L.charY - 44 },
+      { id: 'chip-gp', x: L.desks[2].cx, y: L.charY - 28 }
     ];
     for (var i = 0; i < chips.length; i++) {
       var el = document.getElementById(chips[i].id);
@@ -817,7 +936,6 @@
   window.addEventListener('orientationchange', function () { setTimeout(resize, 120); });
 
   resize();
-  paintStatus('pickle');
-  paintStatus('muse');
+  WHO.forEach(function (who) { paintStatus(who); });
   requestAnimationFrame(loop);
 })();
