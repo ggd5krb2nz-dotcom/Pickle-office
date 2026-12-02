@@ -1406,7 +1406,16 @@ window.LPRender = (function () {
         '.lp-poster__cta .lp-btn{padding:10px 14px;font-size:12.5px}' +
         '.lp-poster__cta .lp-btn--ghost{display:none}' +
         '.lp-poster__chip{font-size:10.5px;padding:3px 9px}' +
-        '.lp-poster__ex{display:none!important}</style>\n' : '') +
+        '.lp-poster__ex{display:none!important}' +
+        '@media (max-width:200px){.lp-poster__in{padding:18px 14px 12px}' +
+        '.lp-poster__name{font-size:20px;line-height:1.18}' +
+        '.lp-poster__eyebrow{font-size:8.5px;letter-spacing:.1em}' +
+        '.lp-poster__tag{font-size:11px;line-height:1.5}' +
+        '.lp-poster__quote{font-size:14px;line-height:1.45}' +
+        '.lp-poster__brand{font-size:10px}' +
+        '.lp-poster__chips{gap:4px;margin-top:8px}.lp-poster__chip{font-size:8.5px;padding:2px 6px}' +
+        '.lp-poster__cta{margin-top:10px}.lp-poster__cta .lp-btn{font-size:10px;padding:6px 10px}}' +
+        '</style>\n' : '') +
       '</head>\n<body class="lp" style="background:' + themeColor + '">\n' +
       bodyHtml(p, { baseUrl: opts.baseUrl || location.href }) + '\n</body>\n</html>';
   }
