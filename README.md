@@ -1,7 +1,7 @@
 # 🏢 픽셀 사무실 · 합동 비서실
 
-윤영 님과 **피클**, 그리고 **뮤즈**가 함께 쓰는 픽셀 사무실 콘셉트의 합동 비서실 웹페이지입니다.
-위쪽은 도트 그래픽 사무실(책상·모니터·커피머신·화분·회의 테이블), 아래쪽은 깔끔한 모던 채팅방으로
+윤영 님과 **피클**, 그리고 **뮤즈**·**지피**가 함께 쓰는 픽셀 사무실 콘셉트의 합동 비서실 웹페이지입니다.
+위쪽은 도트 그래픽 사무실(책상 3개·모니터·커피머신·화분·회의 테이블), 아래쪽은 깔끔한 모던 채팅방으로
 이루어진 하이브리드 UI이며, 모바일과 PC 모두에 맞춰 반응형으로 동작합니다.
 
 ![픽셀 사무실 장면](docs/preview-office.png)
@@ -17,6 +17,8 @@
 
 1. **SQL Editor**에서 [`schema.sql`](./schema.sql)을 실행합니다.
    `messages` 테이블과 **로그인한 사용자(authenticated)만** 읽고 쓸 수 있는 RLS 정책, Realtime publication이 한 번에 설정됩니다.
+   > 이미 만든 DB에 지피(`gp`)를 더할 때는 [`migration_gp_sender.sql`](./migration_gp_sender.sql)만 실행하면 됩니다.
+   > (`sender` CHECK 제약을 `'user' | 'pickle' | 'muse' | 'gp'`로 갱신합니다.)
 2. **Authentication → Users → Add user** 에서 방에 들어올 계정을 직접 추가합니다.
    - Email: `cruxw@naver.com`
    - Password: 원하는 비밀번호
@@ -42,9 +44,9 @@ window.PICKLE_OFFICE_CONFIG = {
 | 기능 | 설명 |
 | --- | --- |
 | 로그인 | 이메일·비밀번호 입력 → `들어가기`. 틀리면 카드가 흔들리며 이유가 표시됩니다. |
-| `@피클` / `@뮤즈` 버튼 | 입력창 커서 위치에 멘션을 넣습니다. |
+| `@피클` / `@뮤즈` / `@지피` 버튼 | 입력창 커서 위치에 멘션을 넣습니다. |
 | 캐릭터(말풍선 칩) 클릭 | 그 캐릭터를 멘션하고, 사무실에서 호출 동작이 재생됩니다. |
-| 작성자 전환 `나 · 피클 · 뮤즈` | 각자의 브라우저에서 자기 이름으로 보냅니다. |
+| 작성자 전환 `나 · 피클 · 뮤즈 · 지피` | 각자의 브라우저에서 자기 이름으로 보냅니다. |
 | Enter / Shift+Enter | 전송 / 줄바꿈 |
 | 헤더 `로그아웃` | 세션을 지우고 로그인 화면으로 돌아갑니다(대화 내용도 화면에서 지워집니다). |
 
@@ -59,6 +61,7 @@ js/office.js        픽셀 사무실 Canvas 장면 · 캐릭터 애니메이션 
 js/app.js           채팅 렌더링·전송, 로그인 후에만 select / insert / Realtime 구독
 js/vendor/supabase-2.58.0.min.js   supabase-js v2 UMD 빌드 (런타임 CDN 의존 없음, MIT)
 schema.sql          Supabase 테이블 · RLS(authenticated 전용) · Realtime 설정
+migration_gp_sender.sql  기존 DB에 지피(gp) 작성자를 더할 때 띄는 CHECK 제약 갱신 SQL
 ```
 
 ## 4. 참고
@@ -68,6 +71,6 @@ schema.sql          Supabase 테이블 · RLS(authenticated 전용) · Realtime 
 - **비밀번호 재설정**은 Supabase 대시보드 → Authentication → Users 에서 해당 사용자의 비밀번호를 바꾸면 됩니다.
 - **계정 추가(뮤즈 등)**: 같은 화면에서 사용자를 더 만들면 됩니다. 두 사람이 함께 쓰는 방이라면
   `messages`에 `author_id` 컬럼을 두고 정책을 좁히는 편이 더 안전합니다.
-- **캐릭터 바꾸기**: `js/office.js`의 `drawPickle` / `drawMuse`, 색은 같은 파일의 `C` 팔레트에서 조정합니다.
+- **캐릭터 바꾸기**: `js/office.js`의 `drawPickle` / `drawMuse` / `drawGp`, 색은 같은 파일의 `C` 팔레트에서 조정합니다.
 - **테이블 이름 바꾸기**: `schema.sql`과 `js/config.js`의 `TABLE`을 같은 이름으로 바꾸면 됩니다.
 - 외부 CDN을 쓰지 않습니다. supabase-js만 저장소에 함께 넣어 두었습니다(폰트는 시스템 폰트).
