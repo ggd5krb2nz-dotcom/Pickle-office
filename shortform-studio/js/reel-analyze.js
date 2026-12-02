@@ -603,7 +603,6 @@ window.ReelAnalyze = (function () {
     if (ui().closeModal) ui().closeModal();
     if (window.StudioStartFromRef) {
       window.StudioStartFromRef(ref);
-      toast('분석 초안을 14단계 위자드에 채웠어요 · 업종·브랜드만 바꿔 주세요', { ms: 3600 });
     } else {
       toast('위자드를 불러오지 못했어요 · 새로고침해 주세요', { warn: true });
     }
