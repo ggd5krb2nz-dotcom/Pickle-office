@@ -76,24 +76,46 @@ window.Studio3 = (function () {
      ════════════════════════════════════════════════════════════ */
   var CHOICE_EMOJI = { '손해형': '⚠️', '공감형': '🤝', '지적형': '🧐', '수치형': '🔢', '비밀형': '🤫', 'AI 추천': '🥒' };
 
+  function stepNoteHtml(step) {
+    var n = step && step.note;
+    if (!n) return '';
+    var title = S(n.title), body = S(n.body), items = A(n.items);
+    return '<div class="qnote">' +
+      (title ? '<p class="qnote__t">' + esc(title) + '</p>' : '') +
+      (body ? '<p class="qnote__d">' + esc(body) + '</p>' : '') +
+      (items.length ? '<ul class="qnote__list">' + items.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
+    '</div>';
+  }
+
   function wizardBody(step, value) {
     var v = S(value);
     var cards = '';
     var label = '';
 
+    function cardOf(o) {
+      var on = v === o.v;
+      return '<button type="button" class="choice' + (on ? ' is-on' : '') + '" data-choose="' + esc(o.v) + '">' +
+        '<span class="choice__emoji">' + (o.e || '') + '</span>' +
+        '<span><span style="display:block">' + esc(o.v) + '</span>' +
+        (o.d ? '<span style="display:block;font-size:11.8px;font-weight:500;color:' + (on ? '#7A6BE0' : '#8D89A3') + ';margin-top:1px">' + esc(o.d) + '</span>' : '') +
+        '</span>' +
+        '<span class="choice__check"><svg viewBox="0 0 24 24" width="11" height="11" aria-hidden="true"><path d="M5 12.6l4.2 4.2L19 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' +
+      '</button>';
+    }
+
     if (step.type === 'choice') {
       label = '선택지 카드 <span>고르면 아래 칸에 그대로 들어가요 · 고쳐도 됩니다</span>';
-      cards = '<div class="choices' + (step.options.length > 3 ? ' choices--grid' : '') + '">' +
-        step.options.map(function (o) {
-          var on = v === o.v;
-          return '<button type="button" class="choice' + (on ? ' is-on' : '') + '" data-choose="' + esc(o.v) + '">' +
-            '<span class="choice__emoji">' + (o.e || '') + '</span>' +
-            '<span><span style="display:block">' + esc(o.v) + '</span>' +
-            (o.d ? '<span style="display:block;font-size:11.8px;font-weight:500;color:' + (on ? '#7A6BE0' : '#8D89A3') + ';margin-top:1px">' + esc(o.d) + '</span>' : '') +
-            '</span>' +
-            '<span class="choice__check"><svg viewBox="0 0 24 24" width="11" height="11" aria-hidden="true"><path d="M5 12.6l4.2 4.2L19 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' +
-          '</button>';
-        }).join('') + '</div>';
+      var groups = [];
+      step.options.forEach(function (o) {
+        var g = S(o.g);
+        var last = groups[groups.length - 1];
+        if (!last || last.g !== g) groups.push({ g: g, items: [o] });
+        else last.items.push(o);
+      });
+      cards = groups.map(function (gr) {
+        return (gr.g ? '<p class="choices__group">' + esc(gr.g) + '</p>' : '') +
+          '<div class="choices' + (gr.items.length > 1 ? ' choices--grid' : '') + '">' + gr.items.map(cardOf).join('') + '</div>';
+      }).join('');
     } else if (step.suggests && step.suggests.length) {
       label = '선택지 카드 <span>하나를 고르면 아래 칸에 들어가요 · 여러 개는 이어서 누르면 됩니다</span>';
       cards = '<div class="choices choices--grid choices--pick">' +
@@ -120,7 +142,7 @@ window.Studio3 = (function () {
     var fieldLabel = step.type === 'choice' ? '직접 입력 · 위 카드를 고치거나 새로 써도 됩니다' : '직접 입력';
     var extraHint = step.type === 'choice' ? '' : '';
 
-    return (label ? '<p class="pick__label">' + label + '</p>' + cards : '') +
+    return stepNoteHtml(step) + (label ? '<p class="pick__label">' + label + '</p>' + cards : '') +
       '<div class="wfield">' +
         '<div class="wfield__top">' +
           '<span class="wfield__label">' + esc(fieldLabel) + '</span>' +
@@ -540,6 +562,22 @@ window.Studio3 = (function () {
     return { key: key, def: SEGS[key], orig: orig };
   }
 
+  var SCRIPT_ROLES = [
+    { k: '①', t: '첫 3초 훅', sec: '0~3초', d: '시각+자막+음성 · 인사·로고·배경 컷 금지' },
+    { k: '②', t: '문제·공감', sec: '3~8초', d: '손님이 실제로 겪는 장면·질문' },
+    { k: '③', t: '대표님 기준 해결', sec: '8~20초', d: '킬링 USP 1개를 기준·현장 케이스로' },
+    { k: '④', t: '실제 현장 인서트', sec: '20~26초', d: '스톡 금지 · 매장·작업·제품 실제 컷' },
+    { k: '⑤', t: '전환 CTA', sec: '26~30초', d: '행동 1개만' }
+  ];
+  function scriptRoleHtml() {
+    return '<div class="sc-roles">' + SCRIPT_ROLES.map(function (r) {
+      return '<div class="sc-role"><span class="sc-role__k">' + r.k + '</span>' +
+        '<b>' + esc(r.t) + '</b><span class="sc-role__sec">' + esc(r.sec) + '</span>' +
+        '<p>' + esc(r.d) + '</p></div>';
+    }).join('') + '</div>' +
+    '<p class="sc-roles__note">30초 5칸(서영) = ①0~3 ②3~8 ③8~15 ④15~25 ⑤25~30 · 8장면이면 같은 역할을 3~4초 단위로 나눠요</p>';
+  }
+
   function scriptTable(item) {
     var p = planOf(item);
     var isSample = !!item.sample;
@@ -589,6 +627,7 @@ window.Studio3 = (function () {
         (adTotal ? '<span class="adbadge adbadge--warn">규정 주의 ' + adTotal + '건</span>' : '') +
         '<button type="button" class="btn btn--line btn--sm" data-script-save="1">대본 저장</button>' +
       '</div>' +
+      scriptRoleHtml() +
       (isSample ? '<p class="hint" style="margin:-4px 2px 8px">샘플은 읽기 전용이에요 · 내 기획안에서 대사를 고치면 시간·자막이 자동으로 맞춰집니다.</p>' : '') +
       '<div class="table-wrap"><div class="table-scroll"><table class="data script-table" style="min-width:560px">' +
         '<thead><tr><th style="width:62px">#</th><th style="width:132px">구간</th><th>대사 · 자막 줄바꿈</th></tr></thead>' +
@@ -729,12 +768,14 @@ window.Studio3 = (function () {
      ④ 훅 바꾸기 — 5유형 · 비교표 · 앞 장면 재작성
      ════════════════════════════════════════════════════════════ */
   var HOOK_TYPES = [
-    { t: '손해형', e: '⚠️', d: '"~하면 손해"로 시작' },
-    { t: '공감형', e: '🤝', d: '"이런 적 있으시죠"' },
+    { t: '손해형', e: '⚠️', d: '하지 마 + 겪게 될 손해' },
+    { t: '공감형', e: '🤝', d: '이런 적 있으시죠' },
     { t: '지적형', e: '🧐', d: '통념을 짚어 바로잡기' },
     { t: '수치형', e: '🔢', d: '숫자 하나로 꽂기' },
-    { t: '비밀형', e: '🤫', d: '"아무도 안 알려 주는"' }
+    { t: '비밀형', e: '🤫', d: '아무도 안 알려 주는' },
+    { t: '대비형', e: '⚖️', d: 'A vs B, 차이는 하나' }
   ];
+
   var SUBJECTS = ['케이크', '꽃', '커피', '카페', '네일', '헤어', '피부', '다이어트', '헬스', '요가', '인테리어', '이사', '중고차', '수출차', '자동차', '보험', '대출', '세무', '회계', '법률', '변호사', '병원', '치과', '한의원', '약국', '가구', '침대', '냉장고', '세탁기', '원피스', '가방', '신발', '화장품', '식당', '고기', '빵', '디저트', '숙소', '펜션', '여행', '청소', '수리', '강의', '학원', '영어', '논술', '사진', '영상', '마케팅', '블로그', '스레드', '인스타', '전광판', '간판', 'LED'];
 
   function hookContext(item) {
@@ -773,29 +814,34 @@ window.Studio3 = (function () {
 
   var HOOK_TPL = {
     '손해형': [
-      function (c) { return { line: josa(c.subject, '을/를') + ' 고를 때 ' + (c.metric || '이 기준') + ' 안 보면, 두 번 사게 됩니다.', screen: '손에 든 ' + c.subject + '를 화면 위 2/3에 크게 → 가격표로 빠르게 전환', caption: '그냥 고르면 두 번 삽니다' }; },
-      function (c) { return { line: '값만 보고 ' + josa(c.subject, '을/를') + ' 고르면, 결국 한 번 더 삽니다.', screen: '가격표·영수증 클로즈업 → ' + c.subject + '로 화면 전환', caption: '값만 보면 손해' }; },
-      function (c) { return { line: c.topicCore + ' — 이거 확인 안 하면 그냥 손해입니다.', screen: '확인할 항목 3개를 손으로 하나씩 짚는 인서트', caption: '확인 안 하면 손해' }; }
+      function (c) { return { line: josa(c.subject, '을/를') + ' 고를 때 ' + (c.metric || '이 기준') + ' 안 보면 두 번 사게 돼요', screen: '손에 든 ' + c.subject + '를 화면 위 2/3에 크게 → 가격표로 빠르게 전환', caption: '그냥 고르면 두 번 삽니다' }; },
+      function (c) { return { line: '값만 보고 ' + josa(c.subject, '을/를') + ' 고르면 결국 한 번 더 사요', screen: '가격표·영수증 클로즈업 → ' + c.subject + '로 화면 전환', caption: '값만 보면 손해' }; },
+      function (c) { return { line: c.topicCore + ' — 이거 확인 안 하면 그냥 손해예요', screen: '확인할 항목을 손으로 하나씩 짚는 인서트', caption: '확인 안 하면 손해' }; }
     ],
     '공감형': [
-      function (c) { return { line: c.subject + ' 알아보다가, 결국 제일 싼 것만 고르신 적 있으시죠?', screen: '매장 앞에서 잠깐 멈칫하는 손 인서트 + ' + c.subject + ' 클로즈업', caption: '다들 한 번은 그래요' }; },
-      function (c) { return { line: josa(c.audienceShort, '이라면/라면') + ', ' + josa(c.subject, '을/를') + ' 앞에서 한 번은 망설이셨을 거예요.', screen: c.subject + '를 두 손으로 들어 비교하는 인서트', caption: '저도 망설였어요' }; },
-      function (c) { return { line: '사실 ' + josa(c.subject, '은/는') + ' 고르는 데 정답이 없어서, 더 망설여지죠.', screen: '여러 ' + c.subject + '를 늘어놓고 손이 멈추는 장면', caption: '정답이 없어서요' }; }
+      function (c) { return { line: '제일 싼 ' + c.subject + '만 고르고 후회한 적, 한 번은 있으실 거예요', screen: '매장 앞에서 잠깐 멈칫하는 손 인서트 + ' + c.subject + ' 클로즈업', caption: '다들 한 번은 그래요' }; },
+      function (c) { return { line: josa(c.audienceShort, '이라면/라면') + ', ' + josa(c.subject, '을/를') + ' 앞에서 한 번은 망설이셨을 거예요', screen: c.subject + '를 두 손으로 들어 비교하는 인서트', caption: '저도 망설였어요' }; },
+      function (c) { return { line: '사실 ' + josa(c.subject, '은/는') + ' 고르는 데 정답이 없어서 더 망설여지죠', screen: '여러 ' + c.subject + '를 늘어놓고 손이 멈추는 장면', caption: '정답이 없어서요' }; }
     ],
     '지적형': [
-      function (c) { return { line: c.subject + ', 사실 ' + c.common + ' 문제가 아닙니다.', screen: c.subject + '의 ' + c.common + ' 쪽을 손으로 가리키는 인서트', caption: c.common + ' 문제가 아닙니다' }; },
-      function (c) { return { line: josa(c.subject, '은/는') + ' ' + josaRo(c.common) + ' 고르는 게 아닙니다. ' + c.criterion + '부터 보세요.', screen: josa(c.criterion, '을/를') + ' 클로즈업으로 보여 주기', caption: c.criterion + '부터 보세요' }; },
-      function (c) { return { line: '좋은 ' + josa(c.subject, '과/와') + ' 아닌 것, 사실 ' + (c.metric || c.criterion) + '에서 갈립니다.', screen: '두 ' + c.subject + '를 나란히 두고 차이를 짚기', caption: '여기서 갈립니다' }; }
+      function (c) { return { line: c.subject + ', 사실 ' + c.common + ' 문제가 아니에요', screen: c.subject + '의 ' + c.common + ' 쪽을 손으로 가리키는 인서트', caption: c.common + ' 문제가 아니에요' }; },
+      function (c) { return { line: josa(c.subject, '은/는') + ' ' + josaRo(c.common) + ' 고르는 게 아니라 ' + c.criterion + '부터 보세요', screen: josa(c.criterion, '을/를') + ' 클로즈업으로 보여 주기', caption: c.criterion + '부터 보세요' }; },
+      function (c) { return { line: '좋은 ' + josa(c.subject, '과/와') + ' 아닌 것, ' + (c.metric || c.criterion) + '에서 갈려요', screen: '두 ' + c.subject + '를 나란히 두고 차이를 짚기', caption: '여기서 갈립니다' }; }
     ],
     '수치형': [
-      function (c) { return { line: (c.metric || '3가지') + ' — ' + josa(c.subject, '을/를') + ' 고를 때 이 숫자만 보세요.', screen: (c.metric || '3') + '를 큰 자막으로 띄우고 ' + c.subject + ' 클로즈업', caption: c.metric || '3가지만 보세요' }; },
-      function (c) { return { line: c.subject + ', 확인할 건 ' + (c.metric || '3가지') + '뿐입니다.', screen: '손가락으로 1·2·3 세는 인서트', caption: '확인할 건 이것뿐' }; },
-      function (c) { return { line: c.topicCore + '에 필요한 기준, ' + (c.metric || '딱 3개') + '입니다.', screen: '기준 3개를 카드처럼 하나씩 띄우기', caption: '기준 3개면 끝' }; }
+      function (c) { return { line: (c.metric || '3가지') + ' — ' + josa(c.subject, '을/를') + ' 고를 때 이 숫자만 보세요', screen: (c.metric || '3') + '를 큰 자막으로 띄우고 ' + c.subject + ' 클로즈업', caption: c.metric || '3가지만 보세요' }; },
+      function (c) { return { line: c.subject + ', 확인할 건 ' + (c.metric || '3가지') + '뿐이에요', screen: '손가락으로 1·2·3 세는 인서트', caption: '확인할 건 이것뿐' }; },
+      function (c) { return { line: c.topicCore + '에 필요한 기준, ' + (c.metric || '딱 3개') + '예요', screen: '기준을 카드처럼 하나씩 띄우기', caption: '기준 3개면 끝' }; }
     ],
     '비밀형': [
-      function (c) { return { line: josa(c.brandShort, '이/가') + ' ' + josa(c.subject, '을/를') + ' 고를 때만 쓰는 기준, 알려 드릴게요.', screen: '작업대 아래에서 ' + c.subject + '를 꺼내 보여 주는 손 인서트', caption: '아무도 안 알려 줌' }; },
-      function (c) { return { line: '아무도 안 알려 주는 ' + josa(c.subject, '을/를') + ' 보는 법, 3초면 됩니다.', screen: '카메라를 가까이 당겨 ' + c.criterion + '만 비추기', caption: '3초면 보입니다' }; },
-      function (c) { return { line: josa(c.subject, '은/는') + ' ' + c.criterion + ' 하나로 갈립니다. 이건 잘 안 알려 주죠.', screen: c.criterion + '를 손끝으로 짚는 클로즈업', caption: '이것만 보세요' }; }
+      function (c) { return { line: josa(c.brandShort, '이/가') + ' ' + josa(c.subject, '을/를') + ' 고를 때만 쓰는 기준, 알려 드릴게요', screen: '작업대 아래에서 ' + c.subject + '를 꺼내 보여 주는 손 인서트', caption: '아무도 안 알려 줌' }; },
+      function (c) { return { line: '아무도 안 알려 주는 ' + josa(c.subject, '을/를') + ' 보는 법, 3초면 돼요', screen: '카메라를 가까이 당겨 ' + c.criterion + '만 비추기', caption: '3초면 보입니다' }; },
+      function (c) { return { line: josa(c.subject, '은/는') + ' ' + c.criterion + ' 하나로 갈려요. 이건 잘 안 알려 주죠', screen: c.criterion + '를 손끝으로 짚는 클로즈업', caption: '이것만 보세요' }; }
+    ],
+    '대비형': [
+      function (c) { return { line: '다들 ' + c.common + '부터 보는데, 문의가 오는 ' + c.subject + '는 ' + c.criterion + '에서 갈려요', screen: '두 ' + c.subject + '를 나란히 두고 ' + c.criterion + '만 클로즈업', caption: c.criterion + '에서 갈립니다' }; },
+      function (c) { return { line: '싼 ' + c.subject + '랑 오래 쓰는 ' + c.subject + ', 차이는 딱 하나예요', screen: '왼쪽에 싼 것, 오른쪽에 오래 쓰는 것을 같은 각도로', caption: '차이는 하나' }; },
+      function (c) { return { line: c.topicCore + ' — 남들 하는 방식이랑 뭐가 다른지, 하나만 보여 드릴게요', screen: '흔한 방식 1초 → 우리 방식 2초 대비 컷', caption: '여기만 다릅니다' }; }
     ]
   };
 
@@ -814,12 +860,28 @@ window.Studio3 = (function () {
     return item.__hooks;
   }
 
+  function hook3Checks(cand) {
+    var line = S(cand && cand.line).trim();
+    var screen = S(cand && cand.screen).trim();
+    var cap = S(cand && cand.caption).trim();
+    var greet = /^(안녕하세요|반갑습니다|안녕하십니까|오늘은|저는|제가|여러분)/;
+    var out = [];
+    out.push({ ok: !!screen, t: '시각', d: screen ? '첫 화면 있어요' : '첫 화면이 비었어요' });
+    out.push({ ok: !!line, t: '음성', d: line ? '첫 대사 있어요' : '첫 대사가 비었어요' });
+    out.push({ ok: !!cap, t: '자막', d: cap ? '0.5초 자막 있어요' : '0.5초 자막이 없어요' });
+    out.push({ ok: !greet.test(line), t: '인사 금지', d: greet.test(line) ? '인사·자기소개로 시작해요' : '바로 본론이에요' });
+    out.push({ ok: line ? !/[.。]$/.test(line) : false, t: '마침표 금지', d: /[.。]$/.test(line) ? '마침표를 빼 주세요' : '구어체로 끝나요' });
+    out.push({ ok: cap ? cap.replace(/\s/g, '').length <= 14 : false, t: '자막 14자', d: cap ? cap.replace(/\s/g, '').length + '자예요' : '자막이 없어요' });
+    return out;
+  }
+
   function hookPanel(item) {
     var list = hooksOf(item);
     var applied = list.filter(function (x) { return x.picked; })[0];
     var sm = summaryOf(item);
     var hk = O(sm.hook3s);
     var first = applied || (S(hk.line) ? { type: '현재 훅', line: S(hk.line), screen: S(hk.screen), caption: S(hk.caption) } : null);
+    var checks = first ? hook3Checks(first) : [];
 
     var buttons = HOOK_TYPES.map(function (h) {
       return '<button type="button" class="hk-btn" data-hook="' + esc(h.t) + '">' +
@@ -839,9 +901,9 @@ window.Studio3 = (function () {
     }).join('');
 
     return '<section class="section" data-hook-panel="1">' +
-      '<div class="section__head"><h3>훅 바꾸기</h3><span class="hint">5가지 유형으로 첫 2초를 다시 뽑아 비교합니다</span></div>' +
+      '<div class="section__head"><h3>훅 바꾸기</h3><span class="hint">6가지 유형으로 첫 2초를 다시 뽑아 비교합니다 · 첫 3초는 시각+자막+음성, 인사·로고·배경 컷 금지</span></div>' +
       '<div class="hk-bar">' + buttons +
-        '<button type="button" class="hk-btn hk-btn--all" data-hook="__all"><span class="hk-btn__e">⚡</span><span class="hk-btn__t">5가지 한 번에</span><span class="hk-btn__d">유형별로 하나씩 뽑기</span></button>' +
+        '<button type="button" class="hk-btn hk-btn--all" data-hook="__all"><span class="hk-btn__e">⚡</span><span class="hk-btn__t">6가지 한 번에</span><span class="hk-btn__d">유형별로 하나씩 뽑기</span></button>' +
       '</div>' +
       (first ?
         '<div class="first3">' +
@@ -854,6 +916,10 @@ window.Studio3 = (function () {
           '<div class="first3__side">' +
             '<p class="first3__k">지금 적용된 훅 · ' + esc(first.type) + '</p>' +
             '<p class="first3__now">' + nl2br(first.line) + '</p>' +
+            '<ul class="hk3">' + checks.map(function (ch) {
+              return '<li class="hk3__i' + (ch.ok ? ' is-ok' : ' is-no') + '"><b>' + (ch.ok ? '✓' : '!') + '</b> ' +
+                esc(ch.t) + '<span>' + esc(ch.d) + '</span></li>';
+            }).join('') + '</ul>' +
             '<p class="hint">' + (list.length ? '아래 비교표에서 다른 후보를 골라 장면 1~2에 바로 적용할 수 있어요.' : '위 유형 버튼을 누르면 첫 문장 후보가 이곳에 쌓입니다.') + '</p>' +
           '</div>' +
         '</div>' : '') +
@@ -895,7 +961,7 @@ window.Studio3 = (function () {
     if (!made) { API.toast('같은 후보가 이미 있어요 · 다른 유형을 눌러 보세요', { ms: 2600 }); return; }
     persistHooks(item);
     API.rerender();
-    API.toast(type === '__all' ? '5가지 유형 후보를 뽑았어요 · 비교표에서 골라 적용하세요' : '「' + type + '」 후보를 비교표에 쌓았어요', { ms: 3200 });
+    API.toast(type === '__all' ? '6가지 유형 후보를 뽑았어요 · 비교표에서 골라 적용하세요' : '「' + type + '」 후보를 비교표에 쌓았어요', { ms: 3200 });
   }
 
   function persistHooks(item) {
@@ -908,11 +974,12 @@ window.Studio3 = (function () {
   }
 
   var BRIDGE = {
-    '손해형': function (c) { return '왜냐면 ' + josa(c.subject, '은/는') + ' ' + c.criterion + '에서 갈리는데, 그건 눈에 잘 안 보이거든요.'; },
-    '공감형': function (c) { return '그럴 만해요. ' + josa(c.subject, '은/는') + ' 겉으로 티가 잘 안 나니까요.'; },
-    '지적형': function (c) { return '기준이 ' + c.common + '에 맞춰져 있어서, 정작 ' + josa(c.criterion, '은/는') + ' 안 보이거든요.'; },
-    '수치형': function (c) { return (c.metric || '숫자 3개') + '만 봐도 절반은 걸러집니다.'; },
-    '비밀형': function (c) { return josa(c.brandShort, '은/는') + ' ' + josa(c.criterion, '을/를') + ' 먼저 봅니다.'; }
+    '손해형': function (c) { return '왜냐면 ' + josa(c.subject, '은/는') + ' ' + c.criterion + '에서 갈리는데, 그건 눈에 잘 안 보이거든요'; },
+    '공감형': function (c) { return '그럴 만해요. ' + josa(c.subject, '은/는') + ' 겉으로 티가 잘 안 나니까요'; },
+    '지적형': function (c) { return '기준이 ' + c.common + '에 맞춰져 있어서 정작 ' + josa(c.criterion, '은/는') + ' 안 보이거든요'; },
+    '수치형': function (c) { return (c.metric || '숫자 3개') + '만 봐도 절반은 걸러져요'; },
+    '비밀형': function (c) { return josa(c.brandShort, '은/는') + ' ' + josa(c.criterion, '을/를') + ' 먼저 봐요'; },
+    '대비형': function (c) { return '차이는 ' + c.criterion + ' 하나예요. 나머지는 비슷해 보여도 거기서 갈려요'; }
   };
 
   function applyHook(idx) {
@@ -965,6 +1032,8 @@ window.Studio3 = (function () {
     if (A(prep.gear).length) out.push('· 장비: ' + A(prep.gear).map(function (x) { return S(O(x).text || x); }).join(', '));
     out.push('· 장비 기준: 휴대폰 세로 고정 · 1배 렌즈 · 삼각대(또는 거치대) · 자연광 우선 · 마이크는 화면 밖 가까이');
     out.push('· 촬영 기준: 1080×1920 이상 · 30fps · 컷마다 3초 이상 여유 · 손/얼굴 프레임 확인');
+    out.push('· 첫 1초: 인사·로고·배경 컷 없이 바로 제품·장면·말로 시작');
+    out.push('· 실제 현장만: 스톡·인터넷 이미지로 대체하지 않기');
     return out.join('\n');
   }
 
@@ -1012,12 +1081,15 @@ window.Studio3 = (function () {
     if (S(sp.size)) rows.push(['규격', S(sp.size)]);
     rows.push(['납품 규격', '1080×1920 · 30fps · H.264(MP4) · ' + lengthSec(item) + '.0초(±0.3초) · 파일명 ' + (S(item.title) || 'reels').replace(/[\\/:*?"<>|·]/g, '').replace(/\s+/g, '_').slice(0, 30) + '_v1.mp4']);
     rows.push(['납품물', '자막 있는 본편 1개 + 자막 없는 버전 1개 + 썸네일 1장']);
+    rows.push(['첫 1초', '인사·로고·배경 컷 금지 · 0.5초 안에 자막 · 첫 문장은 단정형']);
+    rows.push(['세이프존', '상·하단 20% 비움(핵심 피사체는 가운데 60%) · 자막은 아래 22%, 위 12%는 비움']);
     if (S(sp.main_font)) rows.push(['메인 폰트', S(sp.main_font)]);
     if (S(sp.accent_font)) rows.push(['강조 폰트', S(sp.accent_font)]);
     if (A(sp.caption_rules).length) rows.push(['자막 규칙', A(sp.caption_rules).map(function (x) { return S(O(x).text || x); }).join(' / ')]);
-    else rows.push(['자막 규칙', '아래에서 22% · 위쪽 12%는 비움 · 한 줄 5~7자(최대 14자) · 말 시작 +0.1초 등장']);
+    else rows.push(['자막 규칙', '아래에서 22% · 위쪽 12%는 비움 · 한 줄 5~7자(최대 14자) · 말 시작 +0.1초 등장 · 마침표 없이 구어체']);
     var th = O(p.thumbnail_guide);
     if (S(th.text) || S(th.note)) rows.push(['썸네일 규칙', [S(th.text).replace(/\n/g, ' / '), S(th.note)].filter(Boolean).join(' — ')]);
+    rows.push(['무음 검수', '소리 끄고 처음부터 끝까지 봤을 때 자막만으로 이해되는지 확인']);
     if (S(sp.cut_transition)) rows.push(['컷·전환', S(sp.cut_transition)]);
     if (S(sp.music)) rows.push(['사운드', S(sp.music)]);
     if (S(sp.color)) rows.push(['색감', S(sp.color)]);
@@ -1095,8 +1167,55 @@ window.Studio3 = (function () {
     '"최고·1위·유일·최초" 같은 단정 표현에 근거가 있나요?',
     '효과·보장·환불 표현이 실제 조건과 같나요?',
     '가격·할인·이벤트가 지금 조건과 같나요?',
-    '지어낸 경험담·수익 인증이 섞여 있지 않나요?'
+    '지어낸 경험담·수익 인증이 섞여 있지 않나요?',
+    '스톡·예시 사진을 실제 현장 사진처럼 쓰지 않았나요?',
+    '의료·법률·전문직 광고 규정에 걸리는 표현이 없나요?'
   ];
+
+  /* ── 무료 진단 6문항 · 촬영 전 킥오프 (자료 전수 반영) ───────── */
+  var DIAG_QS = [
+    ['①', '가게를 한 줄로 소개한다면?', '기획안 한 줄 요약·소개'],
+    ['②', '제일 자신 있는 메뉴·서비스는?', '소구점·킬링 USP'],
+    ['③', '주로 오는 손님은?', '타겟·지목형 훅'],
+    ['④', '처음 온 손님이 제일 많이 묻는 질문은?', '첫 3초 재료'],
+    ['⑤', '영상을 본 손님이 딱 하나 해 줬으면 하는 행동은?', '마지막 CTA'],
+    ['⑥', '절대 넣으면 안 되는 말·장면은?', '금지어·촬영 제외']
+  ];
+  var KICKOFF = [
+    '질문지 6문항 답을 받았다 (특히 ④ 처음 손님 질문, ⑤ 원하는 행동)',
+    '대표님 실제 사진·영상 소스를 확보했다 (스톡으로 대체하지 않기)',
+    '첫 1초에 쓸 실제 장면 1개를 정했다 (인사·로고·배경 컷 금지)',
+    '촬영 장소·시간·조명을 확인했다',
+    '금지어·금지 장면을 확인했다 (의료·법률 표현 포함)',
+    '촬영본 전달 방식과 납기를 합의했다',
+    '자막 폰트·색·위치(아래 22%, 상하 20% 비움)를 합의했다',
+    'CTA 링크·전화·카톡이 실제로 동작하는지 확인했다'
+  ];
+  function diagnoseText() {
+    var lines = ['【무료 진단 질문지 6문항】', ''];
+    DIAG_QS.forEach(function (q, i) { lines.push((i + 1) + '. ' + q[1] + '   → ' + q[2]); });
+    lines.push('', '· ④ 답이 첫 3초, ⑤ 답이 마지막 CTA가 됩니다');
+    lines.push('· 답장이 늦으면 ④·⑤만 먼저 받아도 대본의 처음과 끝이 나옵니다');
+    return lines.join('\n');
+  }
+  function prepCoachHtml() {
+    return '<section class="section" style="margin-top:0">' +
+      '<div class="section__head"><h3>촬영 전 준비 — 무료 진단 6문항</h3>' +
+        '<button type="button" class="btn btn--line btn--sm" data-s3copy="diagnose">진단 질문지 복사</button></div>' +
+      '<div class="diagnose">' + DIAG_QS.map(function (q) {
+        return '<div class="diagnose__row"><span class="diagnose__no">' + q[0] + '</span>' +
+          '<span class="diagnose__q">' + esc(q[1]) + '</span>' +
+          '<span class="diagnose__to">' + esc(q[2]) + '</span></div>';
+      }).join('') + '</div>' +
+      '<p class="hint" style="margin-top:8px">④ 답이 첫 3초, ⑤ 답이 마지막 CTA가 됩니다 · 답장이 늦는 사장님은 ④·⑤만 먼저 받아도 대본의 처음과 끝이 나와요</p>' +
+    '</section>' +
+    '<section class="section">' +
+      '<div class="section__head"><h3>촬영 전 킥오프 체크포인트</h3><span class="hint">여기까지 확인하고 촬영을 시작해요</span></div>' +
+      '<div class="checklist">' + KICKOFF.map(function (t, i) {
+        return '<label class="check"><input type="checkbox" data-check="kick-' + i + '"><span class="check__text">' + esc(t) + '</span></label>';
+      }).join('') + '</div>' +
+    '</section>';
+  }
 
   function specTab(item) {
     var p = planOf(item);
@@ -1114,6 +1233,7 @@ window.Studio3 = (function () {
 
     return '<div class="spec-tab">' +
       adPanel +
+      prepCoachHtml() +
       '<div class="sheet-card">' +
         '<div class="sheet-card__head"><div><p class="sheet-card__t">🎥 촬영 외주서</p><p class="sheet-card__d">촬영 기사에게 그대로 보내는 문서 · 준비물·장비 기준까지 포함</p></div>' +
           '<button type="button" class="btn btn--soft btn--sm" data-s3copy="shoot">촬영 외주서 복사</button></div>' +
@@ -1179,13 +1299,15 @@ window.Studio3 = (function () {
     if (kind === 'shoot') return shootCopyText(item);
     if (kind === 'edit') return editSheetText(item);
     if (kind === 'claims') return claimsText(item);
-    if (kind === 'all') return shootCopyText(item) + '\n\n' + editSheetText(item) + '\n\n' + claimsText(item);
+    if (kind === 'diagnose') return diagnoseText();
+    if (kind === 'all') return diagnoseText() + '\n\n' + shootCopyText(item) + '\n\n' + editSheetText(item) + '\n\n' + claimsText(item);
     return '';
   }
 
   var COPY_MSG = {
     shoot: '촬영 외주서를 복사했어요', edit: '편집 외주서를 복사했어요',
-    claims: '검사 목록을 복사했어요', all: '외주서·규격 전체를 복사했어요'
+    claims: '검사 목록을 복사했어요', diagnose: '무료 진단 질문지 6문항을 복사했어요',
+    all: '진단 질문지·외주서·규격 전체를 복사했어요'
   };
 
   /* ════════════════════════════════════════════════════════════

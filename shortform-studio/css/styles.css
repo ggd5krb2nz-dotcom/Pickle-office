@@ -821,3 +821,55 @@ table.script-table td.sc-seg{ width:132px; }
 
 /* 여러 버튼이 한 줄에 붙을 때 간격 */
 .section__head .btn + .btn{ margin-left:6px; }
+
+/* ═════════════════════════════════════════════════════════════════
+   자료 전수 반영 (2026-12-02) — 위자드 안내·카드 그룹·대본 역할·진단 6문항
+   ═════════════════════════════════════════════════════════════════ */
+
+/* 위자드 — 무료 진단 문항 */
+.qcard__diag{ margin:10px 0 0; padding:9px 12px; border-radius:11px; background:#F7F5FF; border:1px dashed #D9D0FA; font-size:12.6px; line-height:1.6; color:#4A4468; }
+.qcard__diag b{ display:inline-block; margin-right:6px; padding:1px 7px; border-radius:999px; background:#6C5CE7; color:#fff; font-size:10.5px; font-weight:800; letter-spacing:.02em; vertical-align:1px; }
+
+/* 위자드 — 단계 안내 노트 */
+.qnote{ margin:0 0 14px; padding:12px 14px; border-radius:13px; background:#FBF9FF; border:1px solid #E7E0FB; }
+.qnote__t{ margin:0 0 7px; font-size:12.8px; font-weight:800; color:#5847D6; }
+.qnote__d{ margin:0; font-size:12.6px; line-height:1.65; color:#3B3752; }
+.qnote__list{ margin:8px 0 0; padding-left:16px; display:grid; gap:4px; }
+.qnote__list li{ font-size:12.4px; line-height:1.6; color:#4A4468; }
+.qnote__list li::marker{ color:#8B79F2; }
+
+/* 선택지 카드 묶음 제목 */
+.choices__group{ margin:14px 2px 7px; font-size:11.5px; font-weight:800; letter-spacing:.03em; color:#7A6BE0; }
+.choices__group:first-of-type{ margin-top:0; }
+
+/* 검수 체크리스트 묶음 제목 */
+.check__group{ margin:16px 2px 7px; font-size:11.5px; font-weight:800; letter-spacing:.03em; color:#6C5CE7; }
+.check__group:first-of-type{ margin-top:2px; }
+
+/* 훅 바꾸기 — 첫 3초 3요소 검사 */
+.hk3{ list-style:none; margin:8px 0 0; padding:0; display:grid; grid-template-columns:repeat(auto-fit,minmax(128px,1fr)); gap:5px; }
+.hk3__i{ display:flex; align-items:center; gap:5px; padding:5px 8px; border-radius:9px; font-size:11.4px; font-weight:750; line-height:1.35; }
+.hk3__i b{ display:grid; place-items:center; width:14px; height:14px; border-radius:50%; font-size:9.5px; color:#fff; flex:0 0 auto; }
+.hk3__i span{ font-weight:500; color:#6E6A85; font-size:10.8px; }
+.hk3__i.is-ok{ background:#E9F8F2; color:#0B7D5E; }
+.hk3__i.is-ok b{ background:#0FA97F; }
+.hk3__i.is-no{ background:#FDEDEF; color:#B42338; }
+.hk3__i.is-no b{ background:#DC2F4B; }
+
+/* 대본 표 — 30초 5칸 역할 가이드 */
+.sc-roles{ display:grid; grid-template-columns:repeat(5,minmax(148px,1fr)); gap:8px; margin:4px 0 8px; overflow-x:auto; padding-bottom:2px; }
+.sc-role{ position:relative; padding:10px 11px 11px; border-radius:12px; background:#FBF9FF; border:1px solid #EBE5FB; min-width:148px; }
+.sc-role__k{ display:inline-grid; place-items:center; width:19px; height:19px; border-radius:50%; background:#6C5CE7; color:#fff; font-size:10.5px; font-weight:800; margin-right:5px; vertical-align:-3px; }
+.sc-role b{ font-size:12.2px; font-weight:800; color:#241F3D; }
+.sc-role__sec{ display:block; margin-top:3px; font-size:10.6px; font-weight:750; color:#8B79F2; }
+.sc-role p{ margin:5px 0 0; font-size:11.4px; line-height:1.55; color:#5B5578; }
+.sc-roles__note{ margin:0 2px 12px; font-size:11.6px; color:#8D89A3; line-height:1.6; }
+@media (max-width:760px){ .sc-roles{ grid-template-columns:repeat(5,148px); } }
+
+/* 외주서·규격 — 무료 진단 6문항 */
+.diagnose{ display:grid; gap:6px; }
+.diagnose__row{ display:grid; grid-template-columns:22px minmax(0,1fr) auto; gap:8px; align-items:center; padding:8px 10px; border-radius:10px; background:#FCFBFF; border:1px solid #EDE7FB; }
+.diagnose__no{ font-size:12px; font-weight:800; color:#6C5CE7; }
+.diagnose__q{ font-size:12.8px; line-height:1.5; color:#241F3D; }
+.diagnose__to{ font-size:10.8px; font-weight:750; color:#7A6BE0; background:#F1EDFE; padding:2px 7px; border-radius:999px; white-space:nowrap; }
+@media (max-width:560px){ .diagnose__row{ grid-template-columns:22px 1fr; } .diagnose__to{ grid-column:2; justify-self:start; } }

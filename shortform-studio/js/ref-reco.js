@@ -189,14 +189,24 @@ window.RefReco = (function () {
     '운동·생활': ['뷰티']
   };
 
-  /* 기획 위자드 답변 → 추천 조건 */
+  /* 기획 위자드 답변 → 추천 조건
+     후킹 6공식·AD LAB 4패턴 이름을 레퍼런스 톤(5유형+대비형)으로 옮깁니다 */
+  var HOOK_TONE = {
+    '부정·손해형': '손해형', '손해 경고형': '손해형',
+    '호기심형': '비밀형', '내부자 비밀형': '비밀형',
+    '숫자·구체형': '수치형',
+    '지목형': '지적형', '비교·반전형': '지적형', '본질 재정의형': '지적형',
+    'A vs B 대비형': '대비형',
+    '비주얼·밈형': '공감형'
+  };
   function prefsFromBrief(brief) {
     var b = brief || {};
+    var hook = S(b.hook);
     return {
       category: detectCategory([S(b.brand), S(b.topic)].join(' ')),
       persona: '',
       format: S(b.format),
-      tone: S(b.hook) === 'AI 추천' ? '' : S(b.hook || b.tone),
+      tone: (!hook || hook === 'AI 추천') ? '' : S(HOOK_TONE[hook] || hook),
       type: ''
     };
   }
@@ -293,7 +303,7 @@ window.RefReco = (function () {
 
   /* ── HTML ──────────────────────────────────────────────────── */
   var FORMATS = ['', '알려 주기', '후기·사례', '비교·반전', '꿀팁', '일상·공감'];
-  var TONES = ['', '손해형', '공감형', '지적형', '수치형', '비밀형'];
+  var TONES = ['', '손해형', '공감형', '지적형', '수치형', '비밀형', '대비형'];
 
   function easeClass(e) { return e === '쉬움' ? 'is-easy' : (e === '도전' ? 'is-hard' : 'is-mid'); }
 
