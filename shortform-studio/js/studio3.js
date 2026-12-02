@@ -514,6 +514,32 @@ window.Studio3 = (function () {
     return { lines: lines, count: S(line).replace(/\s/g, '').length };
   }
 
+  /* 구간(역할)별 색 — 표 왼쪽 세로 바·배지로 한눈에 구분 */
+  var SEG_SEQ = [
+    { seg: 'etc',      re: /^(기타|그\s*외)/ },
+    { seg: 'hook',     re: /^(후킹|훅|hook|오프닝|인트로|첫\s*3초|시작|초반)/i },
+    { seg: 'cta',      re: /^(정보|cta|결|마무리|정리|행동|유도|전환|안내|마지막)/i },
+    { seg: 'problem',  re: /^(문제|기|도입|공감|질문|궁금)/ },
+    { seg: 'solution', re: /^(해결|승|전|증거|본론|근거|제시|설명|비교|솔루션)/ }
+  ];
+  var SEGS = {
+    hook:     { label: '후킹',       bar: '#f59e0b', bg: '#FFF7E8', bd: '#FBDDA6', ink: '#B45309' },
+    problem:  { label: '문제 제기',  bar: '#3b82f6', bg: '#EAF2FE', bd: '#BFD8FB', ink: '#1D4ED8' },
+    solution: { label: '해결',       bar: '#ec4899', bg: '#FDECF5', bd: '#F8C1DD', ink: '#BE185D' },
+    cta:      { label: '정보·CTA',   bar: '#10b981', bg: '#E7F8F1', bd: '#A6E5CF', ink: '#047857' },
+    etc:      { label: '기타',       bar: '#8b5cf6', bg: '#F2EDFE', bd: '#D9CBFB', ink: '#6D28D9' },
+    none:     { label: '구간 미지정', bar: '#CBD5E1', bg: '#F4F5F9', bd: '#E2E5EE', ink: '#7A8296' }
+  };
+  function segOf(row) {
+    var orig = S(row.section).replace(/\([^)]*\)/g, '').trim();
+    var flat = orig.replace(/\s+/g, '');
+    var key = '';
+    if (flat) SEG_SEQ.some(function (m) { if (m.re.test(flat)) { key = m.seg; return true; } return false; });
+    if (!key && /cta/i.test(S(row.role))) key = 'cta';
+    if (!key) key = 'none';
+    return { key: key, def: SEGS[key], orig: orig };
+  }
+
   function scriptTable(item) {
     var p = planOf(item);
     var isSample = !!item.sample;
@@ -528,12 +554,21 @@ window.Studio3 = (function () {
     var body = rows.map(function (r, i) {
       var ci = capInfo(r.line);
       var role = roleOf(r, item);
-      return '<tr data-srow="' + i + '">' +
-        '<td class="no">' + esc(r.no || String(i + 1)) + '</td>' +
-        '<td class="time"><span data-sctime="' + i + '">' + esc(r.time || '') + '</span>' +
-          (r.section ? '<div class="sc-sec" data-scsec="' + i + '">' + esc(r.section) + '</div>' : '') +
+      var sg = segOf(r);
+      var d = sg.def;
+      var sub = [];
+      if (sg.orig) sub.push(sg.orig);
+      if (role && role !== sg.orig) sub.push(role);
+      return '<tr data-srow="' + i + '" class="sc-row sc-row--' + sg.key + '"' +
+          ' style="--seg:' + d.bar + ';--seg-bg:' + d.bg + ';--seg-bd:' + d.bd + ';--seg-ink:' + d.ink + '">' +
+        '<td class="sc-no">' +
+          '<span class="sc-no__n">' + esc(r.no || String(i + 1)) + '</span>' +
+          '<span class="sc-no__t" data-sctime="' + i + '">' + esc(r.time || '') + '</span>' +
         '</td>' +
-        '<td><span class="sc-role">' + esc(role) + '</span></td>' +
+        '<td class="sc-seg">' +
+          '<span class="sc-badge" data-scseg="' + i + '">' + esc(d.label) + '</span>' +
+          (sub.length ? '<span class="sc-seg__sub">' + esc(sub.join(' · ')) + '</span>' : '') +
+        '</td>' +
         '<td class="sc-cell">' +
           '<div class="sc-line" data-scline="' + i + '" role="textbox" aria-label="장면 ' + (i + 1) + ' 대사 수정"' + (isSample ? ' aria-readonly="true"' : '') + '>' + esc(r.line) + '</div>' +
           '<div class="sc-cap" data-sccap="' + i + '"><span class="sc-cap__k">자막</span> <span class="sc-cap__n">' + ci.count + '자 · ' + ci.lines.length + '줄</span>' +
@@ -547,8 +582,8 @@ window.Studio3 = (function () {
         '<button type="button" class="btn btn--line btn--sm" data-script-save="1">대본 저장</button>' +
       '</div>' +
       (isSample ? '<p class="hint" style="margin:-4px 2px 8px">샘플은 읽기 전용이에요 · 내 기획안에서 대사를 고치면 시간·자막이 자동으로 맞춰집니다.</p>' : '') +
-      '<div class="table-wrap"><div class="table-scroll"><table class="data script-table" style="min-width:720px">' +
-        '<thead><tr><th style="width:52px">장면</th><th style="width:118px">시간 구간</th><th style="width:96px">역할</th><th>대사 · 자막 줄바꿈</th></tr></thead>' +
+      '<div class="table-wrap"><div class="table-scroll"><table class="data script-table" style="min-width:560px">' +
+        '<thead><tr><th style="width:62px">#</th><th style="width:132px">구간</th><th>대사 · 자막 줄바꿈</th></tr></thead>' +
         '<tbody>' + body + '</tbody>' +
       '</table></div></div>' +
       '<div class="sc-foot">' +
@@ -571,10 +606,27 @@ window.Studio3 = (function () {
     });
   }
 
-  function updateScriptDom(rows) {
+  function updateScriptDom(rows, item) {
     rows.forEach(function (r, i) {
       var t = document.querySelector('[data-sctime="' + i + '"]');
       if (t) t.textContent = r.time;
+      var tr = document.querySelector('[data-srow="' + i + '"]');
+      if (tr && r.section !== undefined) {
+        var sg = segOf(r);
+        tr.className = 'sc-row sc-row--' + sg.key;
+        tr.style.setProperty('--seg', sg.def.bar);
+        tr.style.setProperty('--seg-bg', sg.def.bg);
+        tr.style.setProperty('--seg-bd', sg.def.bd);
+        tr.style.setProperty('--seg-ink', sg.def.ink);
+        var badge = tr.querySelector('[data-scseg]');
+        if (badge) badge.textContent = sg.def.label;
+        var sub = [];
+        if (sg.orig) sub.push(sg.orig);
+        var role = roleOf(r, item);
+        if (role && role !== sg.orig) sub.push(role);
+        var subEl = tr.querySelector('.sc-seg__sub');
+        if (subEl) subEl.textContent = sub.length ? sub.join(' · ') : '';
+      }
       var cap = document.querySelector('[data-sccap="' + i + '"]');
       if (cap) {
         var ci = capInfo(r.line);
@@ -635,7 +687,7 @@ window.Studio3 = (function () {
     if (!txt) return;
     rows[i].line = txt;
     var calc = recalc(rows);
-    updateScriptDom(calc.rows);
+    updateScriptDom(calc.rows, item);
     var totalEl = document.querySelector('[data-sctotal]');
     if (totalEl) totalEl.innerHTML = '현재 <b>' + calc.total.toFixed(1) + '초</b> / 목표 ' + lengthSec(item) + '초';
     var dEl = document.querySelector('[data-scdelta]');

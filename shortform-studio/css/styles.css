@@ -675,8 +675,31 @@ table.data td b{ color:var(--ink); }
 .pmini__dot.is-now{ background:#6C5CE7; box-shadow:0 0 0 2px rgba(108,92,231,.18); }
 .pmini__txt{ font-size:11.5px; font-weight:650; color:#6C5CE7; }
 
-/* ── 대본 인라인 수정 표 ─────────────────────────────────────── */
-table.script-table td{ vertical-align:top; }
+/* ── 대본 인라인 수정 표 (구간별 컬러 바) ─────────────────────── */
+table.script-table{ border-collapse:separate; border-spacing:0; }
+table.script-table tbody td{ padding:14px; background:#fff; border-bottom:1px solid var(--line-2); vertical-align:top; }
+table.script-table tbody tr:last-child td{ border-bottom:0; }
+table.script-table tbody tr:hover td{ background:#FCFBFF; }
+
+/* 왼쪽 세로 컬러 바 + 큰 장면 번호 아래 작은 시간 */
+table.script-table td.sc-no{ position:relative; padding-left:20px; width:62px; }
+table.script-table td.sc-no::before{
+  content:''; position:absolute; left:0; top:9px; bottom:9px; width:4px;
+  border-radius:3px; background:var(--seg,#CBD5E1);
+}
+table.script-table tbody tr:hover td.sc-no::before{ top:5px; bottom:5px; }
+.sc-no__n{ display:block; font-size:17.5px; font-weight:800; line-height:1.12; color:#2F2B45; letter-spacing:-.02em; }
+.sc-no__t{ display:block; margin-top:4px; font-size:10.6px; font-weight:650; line-height:1.35; color:#9A94B3; white-space:nowrap; }
+
+/* 구간 배지 — 세로 바와 같은 계열 색 */
+table.script-table td.sc-seg{ width:132px; }
+.sc-badge{
+  display:inline-block; padding:3px 9px; border-radius:8px; white-space:nowrap;
+  font-size:11.4px; font-weight:800; letter-spacing:-.01em;
+  color:var(--seg-ink,#6E6A85); background:var(--seg-bg,#F6F4FC); border:1px solid var(--seg-bd,#ECE7FA);
+}
+.sc-seg__sub{ display:block; margin-top:6px; font-size:10.6px; font-weight:650; line-height:1.45; color:#A7A2BC; }
+
 .sc-cell{ min-width:260px; }
 .sc-line{
   cursor:text; outline:none; border-radius:8px; padding:5px 7px; margin:-2px -7px 0;
@@ -685,8 +708,6 @@ table.script-table td{ vertical-align:top; }
 }
 .sc-line:hover{ background:#FBFAFF; box-shadow:inset 0 0 0 1px #E7E1F9; }
 .sc-line.is-editing{ background:#fff; box-shadow:0 0 0 2px #B7A9F6; }
-.sc-sec{ font-size:10.8px; font-weight:650; color:#A7A2BC; margin-top:4px; }
-.sc-role{ display:inline-block; font-size:11.2px; font-weight:700; color:#6E6A85; background:#F6F4FC; border:1px solid #ECE7FA; border-radius:7px; padding:2px 7px; white-space:nowrap; }
 .sc-cap{ margin-top:6px; padding:5px 9px; border-radius:9px; background:#FAF9FF; border:1px dashed #E4DDF8; }
 .sc-cap__k{ font-size:10.4px; font-weight:800; color:#8B79F2; margin-right:4px; }
 .sc-cap__n{ font-size:10.6px; color:#9A94B3; font-weight:600; }
@@ -696,6 +717,15 @@ table.script-table td{ vertical-align:top; }
 .sc-foot b{ color:#3B3752; }
 .sc-delta{ font-weight:700; color:#8B79F2; }
 .sc-state{ margin-left:auto; font-size:11.6px; color:#9A94B3; }
+@media (max-width:640px){
+  table.script-table tbody td{ padding:11px 10px; }
+  table.script-table td.sc-no{ padding-left:15px; width:52px; }
+  table.script-table td.sc-seg{ width:104px; }
+  .sc-no__n{ font-size:15.5px; }
+  .sc-no__t{ font-size:10px; }
+  .sc-badge{ font-size:10.6px; padding:2px 7px; }
+  .sc-seg__sub{ font-size:10px; }
+}
 
 /* ── 훅 바꾸기 · 비교표 ─────────────────────────────────────── */
 .hk-bar{ display:grid; grid-template-columns:repeat(auto-fit,minmax(128px,1fr)); gap:8px; }
