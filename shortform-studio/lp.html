@@ -49,8 +49,8 @@
 
 <script src="js/vendor/supabase-2.58.0.min.js?v=31"></script>
 <script src="js/config.js?v=31"></script>
-<script src="js/landing-samples.js?v=31"></script>
-<script src="js/landing-render.js?v=31"></script>
+<script src="js/landing-samples.js?v=32"></script>
+<script src="js/landing-render.js?v=32"></script>
 <script>
 (function () {
   'use strict';
@@ -110,6 +110,13 @@
     var style = document.createElement('style');
     style.textContent = R.css();
     document.head.appendChild(style);
+    /* 시안마다 다른 글꼴(구글 폰트) — 그 테마가 쓰는 폰트만 불러옵니다 */
+    if (R.fontHref) {
+      var fl = document.createElement('link');
+      fl.rel = 'stylesheet';
+      fl.href = R.fontHref(page.theme);
+      document.head.appendChild(fl);
+    }
 
     var title = R.metaTitle(page);
     var desc = String(page.tagline || (page.story && page.story.body) || page.name || '').replace(/\n+/g, ' ').slice(0, 150);

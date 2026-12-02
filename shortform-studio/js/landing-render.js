@@ -15,14 +15,15 @@
 window.LPRender = (function () {
   'use strict';
 
-  /* 테마 12종 — 색만 다른 게 아니라 layout(구성)까지 달라집니다.
-     editorial · plain · studio · banner · architect · clinical ·
-     firm · tech · botanical · still · agency */
+  /* 테마 12종 — 색만 다른 게 아니라 layout(구성)과 글꼴까지 달라집니다.
+     editorial(타임라인 명조) · review(감성 리뷰) · checklist(확인서) ·
+     studio(매거진) · banner · architect · clinical · firm · tech ·
+     botanical · still · agency */
   var THEMES = {
-    cream:    { label: '크림 내추럴',   note: '베이지·우드 · 필라테스·펜션',      serif: true,  layout: 'editorial', bg: '#FBF7F1', swatch: ['#FBF7F1', '#C9A227', '#23201B'] },
-    rose:     { label: '로지 뷰티',     note: '로지·핑크 · 네일·뷰티',           serif: true,  layout: 'editorial', bg: '#FFF6F7', swatch: ['#FFF6F7', '#B94A63', '#2C2024'] },
-    clean:    { label: '클린 블루',     note: '화이트·블루 · 청소·병원',          serif: false, layout: 'plain',     bg: '#F4F9FE', swatch: ['#F4F9FE', '#1F6FC4', '#14202D'] },
-    dark:     { label: '모던 다크',     note: '블랙·아이보리 · 사진관·영상',      serif: false, layout: 'studio',    bg: '#0D0D11', swatch: ['#0D0D11', '#E7E1D4', '#F4F1EA'] },
+    cream:    { label: '크림 소나무',   note: '크림·소나무 · 필라테스·요가',      serif: true,  layout: 'editorial', bg: '#FBF7F1', swatch: ['#FBF7F1', '#22483C', '#23201B'] },
+    rose:     { label: '버건디 살롱',   note: '버건디·로즈 · 네일·뷰티',          serif: true,  layout: 'review',    bg: '#FFF6F7', swatch: ['#3D1520', '#F2A7B6', '#FFF6F7'] },
+    clean:    { label: '클린 네이비',   note: '화이트·네이비 · 청소·세탁·정비',    serif: false, layout: 'checklist', bg: '#FFFFFF', swatch: ['#FFFFFF', '#13294B', '#FFC93C'] },
+    dark:     { label: '매거진 블랙',   note: '블랙·오렌지 · 사진관·스튜디오',     serif: false, layout: 'studio',    bg: '#0D0D11', swatch: ['#0D0D11', '#F4F1EA', '#FF5A1F'] },
     cafe:     { label: '웜 에스프레소', note: '브라운·크림 · 카페·베이커리',      serif: true,  layout: 'banner',    bg: '#FBF4EA', swatch: ['#6B4226', '#FBF4EA', '#C9A227'] },
     interior: { label: '스톤 그레이',   note: '그레이·차콜 · 인테리어·시공',      serif: false, layout: 'architect', bg: '#F3F2EF', swatch: ['#F3F2EF', '#2E332F', '#BFB9AC'] },
     clinic:   { label: '세이지 민트',   note: '민트·세이지 · 병원·의원',          serif: false, layout: 'clinical',  bg: '#F5F9F5', swatch: ['#F5F9F5', '#2F6B57', '#CFE3D6'] },
@@ -32,6 +33,51 @@ window.LPRender = (function () {
     stay:     { label: '내추럴 샌드',   note: '샌드·우드 · 펜션·숙소',            serif: true,  layout: 'still',     bg: '#F7F2E7', swatch: ['#F7F2E7', '#7C6547', '#2B2419'] },
     academy:  { label: '바이올렛 에이전시', note: '바이올렛·그라데이션 · 교육·클래스', serif: false, layout: 'agency', bg: '#F5F3FF', swatch: ['#6C5CE7', '#F5F3FF', '#191233'] }
   };
+
+  /* 테마별 글꼴 — 같은 템플릿에 색만 바꾼 느낌이 나지 않도록
+     제목체와 본문체를 테마마다 다르게 씁니다(구글 폰트).
+     gf: 그 테마에서만 불러오는 구글 폰트(불필요한 폰트는 내려받지 않음) */
+  var FONTS = {
+    cream:    { title: '"Noto Serif KR","Nanum Myeongjo",Georgia,serif', body: '"Nanum Myeongjo","Noto Serif KR",Georgia,serif', gf: 'Noto+Serif+KR:wght@500;600;700;900&family=Nanum+Myeongjo:wght@400;700;800' },
+    rose:     { title: '"Gowun Batang","Noto Serif KR",serif', body: '"Gowun Dodum","Noto Sans KR",sans-serif', gf: 'Gowun+Batang:wght@700&family=Gowun+Dodum&family=Noto+Sans+KR:wght@400;500;700' },
+    clean:    { title: '"Black Han Sans","Noto Sans KR",sans-serif', body: '"IBM Plex Sans KR","Noto Sans KR",sans-serif', gf: 'Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@300;400;500;600;700' },
+    dark:     { title: '"Archivo Black","Black Han Sans","Noto Sans KR",sans-serif', body: '"Noto Sans KR","IBM Plex Sans KR",sans-serif', gf: 'Archivo+Black&family=Black+Han+Sans&family=Noto+Sans+KR:wght@300;400;500;700;900' },
+    cafe:     { title: '"Gowun Batang","Nanum Myeongjo",serif', body: '"Gowun Dodum","Noto Sans KR",sans-serif', gf: 'Gowun+Batang:wght@400;700&family=Gowun+Dodum' },
+    interior: { title: '"Barlow Condensed","Noto Sans KR",sans-serif', body: '"IBM Plex Sans KR","Noto Sans KR",sans-serif', gf: 'Barlow+Condensed:wght@400;500;600;700&family=IBM+Plex+Sans+KR:wght@300;400;500;600' },
+    clinic:   { title: '"Noto Serif KR","Nanum Myeongjo",serif', body: '"Noto Sans KR",sans-serif', gf: 'Noto+Serif+KR:wght@300;400;500;600&family=Noto+Sans+KR:wght@300;400;500;700' },
+    lawyer:   { title: '"Nanum Myeongjo","Noto Serif KR",serif', body: '"Noto Sans KR",sans-serif', gf: 'Nanum+Myeongjo:wght@400;700;800&family=Noto+Sans+KR:wght@300;400;500;700' },
+    exportcar:{ title: '"Chakra Petch","Noto Sans KR",sans-serif', body: '"IBM Plex Sans KR","Noto Sans KR",sans-serif', gf: 'Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans+KR:wght@300;400;500;700' },
+    flower:   { title: '"Gowun Batang","Nanum Myeongjo",serif', body: '"Gowun Dodum","Noto Sans KR",sans-serif', gf: 'Gowun+Batang:wght@400;700&family=Gowun+Dodum' },
+    stay:     { title: '"Nanum Myeongjo","Noto Serif KR",serif', body: '"Gowun Dodum","Noto Sans KR",sans-serif', gf: 'Nanum+Myeongjo:wght@400;700;800&family=Gowun+Dodum' },
+    academy:  { title: '"Archivo Black","Noto Sans KR",sans-serif', body: '"Noto Sans KR",sans-serif', gf: 'Archivo+Black&family=Noto+Sans+KR:wght@400;500;700;900' }
+  };
+
+  function fontOf(name) { return FONTS[themeOf(name)] || FONTS.cream; }
+  /* 이 페이지에서 실제로 쓰는 폰트만 내려받도록 링크를 만듭니다. */
+  function fontHref(name) {
+    var f = fontOf(name);
+    return 'https://fonts.googleapis.com/css2?family=' + f.gf + '&display=swap';
+  }
+
+  /* 테마별 모서리(버튼) — 각도만 봐도 사이트가 달라 보이게 */
+  var BTN_R = {
+    cream: 2, rose: 999, clean: 3, dark: 0, cafe: 12, interior: 2,
+    clinic: 18, lawyer: 3, exportcar: 8, flower: 999, stay: 2, academy: 999
+  };
+
+  /* 테마마다 다른 글꼴·모서리를 CSS 변수로 마지막에 붙입니다
+     (앞쪽 테마별 규칙보다 우선하도록 맨 뒤에 둔다) */
+  function themeTokens() {
+    var out = [];
+    Object.keys(FONTS).forEach(function (k) {
+      var f = FONTS[k];
+      out.push('.lp[data-theme="' + k + '"]{--font-title:' + f.title + ';--font-body:' + f.body + ';--btn-r:' + (BTN_R[k] == null ? 999 : BTN_R[k]) + 'px}');
+    });
+    out.push('.lp[data-theme] .lp-name,.lp[data-theme] .lp-h2,.lp[data-theme] .lp-quote-text,.lp[data-theme] .lp-close-t,.lp[data-theme] .lp-stat b{font-family:var(--font-title)}');
+    out.push('.lp[data-theme] .lp-btn{border-radius:var(--btn-r)}');
+    out.push('.lp[data-theme] .lp-bar .lp-btn{border-radius:var(--btn-r)}');
+    return out;
+  }
 
   /* 업종별 기본 예시 사진 — 사용자가 사진을 올리지 않았을 때만 쓰고,
      화면에는 항상 '예시 사진'이라고 표시합니다. (스톡으로 실제 사례를 대체하지 않음)
@@ -290,6 +336,13 @@ window.LPRender = (function () {
         s = O(s);
         return { v: S(s.v || s.value).trim(), k: S(s.k || s.label).trim() };
       }).filter(function (s) { return s.v || s.k; }).slice(0, 4),
+      /* 선택 항목 — 매거진형의 컬러 스와치, 전문직형의 신뢰 배지 */
+      palette: A(d.palette).map(function (c) {
+        if (typeof c === 'string') return { c: S(c).trim(), n: '' };
+        c = O(c);
+        return { c: S(c.c || c.color).trim(), n: S(c.n || c.name).trim() };
+      }).filter(function (c) { return /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(c.c); }).slice(0, 8),
+      badges: A(d.badges).map(function (b) { return S(b && typeof b === 'object' ? (b.n || b.label) : b).trim(); }).filter(Boolean).slice(0, 4),
       cta: {
         label: S(O(d.cta).label).trim() || '문의하기',
         href: S(O(d.cta).href).trim(),
@@ -624,182 +677,554 @@ window.LPRender = (function () {
 '[data-theme="dark"] .lp-close__media,[data-theme="tech"] .lp-close__media{background:rgba(0,0,0,.25)}',
 '@media (max-width:640px){.lp-close__grid{grid-template-columns:1fr;gap:12px}.lp-close__media{aspect-ratio:16/9}}',
 '@media (max-width:520px){.lp-carcut{grid-template-columns:1fr 1fr;gap:6px}.lp-case{padding:12px}.lp-step{padding:13px 0}}',
+'/* ═══ 시안별 레이아웃 — 같은 템플릿으로 보이지 않게 ═══ */',
+'.lp[data-theme="cream"]{--accent:#22483C;--accent-ink:#FBF7F1;--line:#E3DAC6;--soft:#F3EDDE}',
+'.lp[data-theme="rose"]{--accent:#B03B55;--accent-ink:#FFFFFF;--soft:#FBE7EB;--line:#F0D6DC}',
+'.lp[data-theme="clean"]{--bg:#FFFFFF;--ink:#0E1B2E;--muted:#5A6B80;--accent:#13294B;--accent-ink:#FFFFFF;--line:#DDE5F0;--soft:#EDF2F9}',
+'.lp[data-theme="dark"]{--accent:#FF5A1F;--accent-ink:#0D0D11;--soft:#1B1B22}',
+'.lp[data-theme]{font-family:var(--font-body)}',
+'.lp-fig{position:relative;margin:0;overflow:hidden;background:var(--soft)}',
+'.lp-fig img{width:100%;height:100%;object-fit:cover}',
+'.lp-fig figcaption{position:absolute;left:10px;bottom:10px;padding:4px 9px;border-radius:999px;background:rgba(15,13,20,.6);color:#fff;font-size:10px;font-weight:700;letter-spacing:.02em}',
+'.lp-cta2{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}',
+'.lp-cta2 .lp-btn{flex:1;min-width:126px}',
+'.lp-badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}',
+'.lp-badge{font-size:11px;font-weight:700;letter-spacing:.02em;padding:5px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted);background:var(--card)}',
+'/* ── ① 에디토리얼 타임라인 (크림) ── */',
+'.lp--editorial .lp-hero{padding:36px 0 20px}',
+'.lp--editorial .lp-eyebrow{font-family:var(--font-body);font-size:10.5px;font-weight:400;letter-spacing:.26em;color:var(--muted);text-transform:none}',
+'.lp--editorial .lp-name{font-size:36px;font-weight:700;letter-spacing:-.03em;line-height:1.32}',
+'.lp--editorial .lp-tag{font-size:16.5px;line-height:1.8;color:var(--ink);opacity:.78;margin-top:12px}',
+'.lp--editorial .lp-ed-intro{margin-top:14px;font-size:14px;line-height:1.9;color:var(--muted)}',
+'.lp--editorial .lp-eyebrow+.lp-name{margin-top:12px}',
+'.lp--editorial .lp-hero-cta{margin-top:18px}',
+'.lp--editorial .lp-sec{padding:30px 0}',
+'.lp--editorial .lp-kicker{font-family:var(--font-body);font-size:9.5px;font-weight:400;letter-spacing:.32em;color:var(--muted);opacity:.75}',
+'.lp--editorial .lp-h2{font-size:26px;font-weight:700;line-height:1.5;letter-spacing:-.02em}',
+'.lp--editorial .lp-ed-list{margin-top:16px;border-top:1px solid var(--ink);list-style:none}',
+'.lp--editorial .lp-ed-row{display:grid;grid-template-columns:38px 1fr;gap:10px;padding:15px 0;border-bottom:1px solid var(--line)}',
+'.lp--editorial .lp-ed-no{font-family:var(--font-title);font-size:12px;letter-spacing:.08em;padding-top:3px;opacity:.55}',
+'.lp--editorial .lp-ed-t{font-family:var(--font-title);font-size:16.5px;font-weight:700;line-height:1.45}',
+'.lp--editorial .lp-ed-d{margin-top:4px;font-size:13.5px;line-height:1.75;color:var(--muted)}',
+'.lp--editorial .lp-ed-photo{margin-top:6px;aspect-ratio:16/10;border-radius:0}',
+'.lp--editorial .lp-menu-row{border-bottom:1px solid var(--line);padding:14px 0}',
+'.lp--editorial .lp-menu-name{font-family:var(--font-title);font-weight:700}',
+'.lp--editorial .lp-menu-price{font-family:var(--font-title);color:var(--ink)}',
+'.lp--editorial .lp-quote{background:transparent;border-top:1px solid var(--ink);border-bottom:1px solid var(--line);border-radius:0;padding:22px 0}',
+'.lp--editorial .lp-quote-mark{display:none}',
+'.lp--editorial .lp-quote-text{font-size:17px;font-style:italic;font-weight:400;line-height:1.8}',
+'.lp--editorial .lp-close{background:#22483C;color:#F7F3E7;border-radius:0;margin:28px -24px 0;padding:30px 24px}',
+'.lp--editorial .lp-close__grid{grid-template-columns:1fr}',
+'.lp--editorial .lp-close__media{display:none}',
+'.lp--editorial .lp-close .lp-btn{background:#F7F3E7;color:#22483C}',
+'.lp--editorial .lp-close .lp-btn--ghost{background:transparent;color:#F7F3E7;border-color:rgba(247,243,231,.45)}',
+'/* ── ② 감성 리뷰·칩 (버건디) ── */',
+'.lp--review .lp-hero{background:#3D1520;color:#FCEBEC;margin:0 -24px;padding:28px 24px 24px}',
+'.lp--review .lp-hero::after{display:none}',
+'.lp--review .lp-eyebrow{color:rgba(252,235,236,.6);font-size:10px;letter-spacing:.2em}',
+'.lp--review .lp-name{font-size:18px;font-weight:700;letter-spacing:.02em;color:#F3CFD4;margin-top:8px}',
+'.lp--review .lp-rv-big{font-family:var(--font-title);font-size:24px;line-height:1.55;font-weight:700;letter-spacing:-.02em;color:#fff;margin-top:12px}',
+'.lp--review .lp-rv-from{margin-top:10px;font-size:11.5px;color:rgba(252,235,236,.62)}',
+'.lp--review .lp-tag{color:rgba(252,235,236,.8);font-size:14px;margin-top:14px;line-height:1.7}',
+'.lp--review .lp-rv-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}',
+'.lp--review .lp-rv-chip{font-size:11.5px;font-weight:600;color:#FCEBEC;border:1px solid rgba(252,235,236,.34);border-radius:999px;padding:5px 11px}',
+'.lp--review .lp-rv-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}',
+'.lp--review .lp-rv-btns .lp-btn{flex:1;min-width:118px;background:#F2A7B6;color:#3D1520;font-weight:700}',
+'.lp--review .lp-rv-btns .lp-btn--ghost{background:transparent;color:#FCEBEC;border-color:rgba(252,235,236,.42)}',
+'.lp--review .lp-ed-photo{margin:0 -24px;aspect-ratio:5/4;border-radius:0}',
+'.lp--review .lp-sec{padding:30px 0}',
+'.lp--review .lp-h2{font-size:23px;font-weight:700;line-height:1.5}',
+'.lp--review .lp-kicker{font-size:9.5px;letter-spacing:.26em;color:#8C5C69}',
+'.lp--review .lp-feats{border-top:0;gap:8px;margin-top:16px}',
+'.lp--review .lp-feat{grid-template-columns:26px 1fr;border:1px solid var(--line);border-radius:16px;padding:13px 15px;background:var(--card)}',
+'.lp--review .lp-feat-no{color:#B9707F}',
+'.lp--review .lp-menu-row{grid-template-columns:1fr auto;border:1px solid var(--line);border-radius:14px;padding:13px 15px;margin-bottom:8px;background:var(--card)}',
+'.lp--review .lp-menu-row:last-child{border-bottom:1px solid var(--line)}',
+'.lp--review .lp-menu-price{color:#A93750}',
+'.lp--review .lp-quote{display:none}',
+'.lp--review .lp-close{background:#3D1520;color:#FCEBEC;border-radius:0;margin:0 -24px;padding:28px 24px}',
+'.lp--review .lp-close__grid{grid-template-columns:1fr}',
+'.lp--review .lp-close__media{display:none}',
+'.lp--review .lp-close .lp-btn{background:#F2A7B6;color:#3D1520}',
+'.lp--review .lp-close .lp-btn--ghost{background:transparent;color:#FCEBEC;border-color:rgba(252,235,236,.42)}',
+'.lp--review .lp-btn{border-radius:999px}',
+'/* ── ③ 작업확인서 (화이트·네이비·옐로우) ── */',
+'.lp--checklist{--bg:#FFFFFF}',
+'.lp--checklist .lp-hero{padding:26px 0 10px}',
+'.lp--checklist .lp-eyebrow{font-family:var(--font-body);font-size:10.5px;font-weight:600;letter-spacing:.14em;color:#2A4160;background:#EDF2F9;padding:4px 9px;border-radius:3px;text-transform:none}',
+'.lp--checklist .lp-name{font-size:clamp(30px,9vw,40px);font-weight:400;letter-spacing:-.02em;line-height:1.22;color:#0E1B2E}',
+'.lp--checklist .lp-tag{font-size:16px;line-height:1.7;color:#26374E;margin-top:12px}',
+'.lp--checklist .lp-ed-intro{color:#5A6B80}',
+'.lp--checklist .lp-heroimg{aspect-ratio:16/9;border-radius:2px;border:2px solid #0E1B2E}',
+'.lp--checklist .lp-sec{padding:26px 0;border-bottom:1px solid #DDE5F0}',
+'.lp--checklist .lp-kicker{font-size:9.5px;letter-spacing:.2em;color:#1F5FA8;background:#EDF2F9;padding:3px 7px;border-radius:2px;font-weight:700;display:inline-block}',
+'.lp--checklist .lp-h2{font-size:23px;font-weight:400;letter-spacing:-.02em;line-height:1.4;color:#0E1B2E}',
+'.lp--checklist .lp-cl-sheet{margin-top:16px;border:2px solid #0E1B2E;border-radius:2px;overflow:hidden}',
+'.lp--checklist .lp-cl-head{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#0E1B2E;color:#fff;padding:9px 12px;font-size:11.5px;font-weight:700;letter-spacing:.03em}',
+'.lp--checklist .lp-cl-head span:last-child{font-weight:400;opacity:.72;font-size:10.5px}',
+'.lp--checklist .lp-cl-row{display:grid;grid-template-columns:1fr 52px;gap:8px;align-items:center;padding:11px 12px;border-top:1px solid #DDE5F0;background:#fff}',
+'.lp--checklist .lp-cl-row:nth-child(odd){background:#F7FAFF}',
+'.lp--checklist .lp-cl-row:first-of-type{border-top:0}',
+'.lp--checklist .lp-cl-t{font-size:13.5px;font-weight:700;color:#0E1B2E;line-height:1.4}',
+'.lp--checklist .lp-cl-d{margin-top:2px;font-size:11.5px;color:#5A6B80;line-height:1.55}',
+'.lp--checklist .lp-cl-ok{font-size:10px;font-weight:800;text-align:center;color:#0E7A52;background:#E6F6EE;border-radius:2px;padding:5px 0}',
+'.lp--checklist .lp-cl-price{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:11px 12px;border-top:1px solid #DDE5F0;background:#fff}',
+'.lp--checklist .lp-cl-price:nth-child(odd){background:#F7FAFF}',
+'.lp--checklist .lp-cl-price b{font-size:13.5px;font-weight:700;color:#0E1B2E}',
+'.lp--checklist .lp-cl-price i{font-style:normal;font-size:13.5px;font-weight:800;color:#0E1B2E;text-align:right}',
+'.lp--checklist .lp-cl-price span{grid-column:1;font-size:11.5px;color:#5A6B80}',
+'.lp--checklist .lp-cl-band{background:#13294B;margin:18px -24px 0;padding:18px 24px;display:flex;gap:8px;flex-wrap:wrap}',
+'.lp--checklist .lp-cl-band .lp-btn{flex:1;min-width:130px;background:#FFC93C;color:#0E1B2E;font-weight:800}',
+'.lp--checklist .lp-cl-band .lp-btn--ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.45)}',
+'.lp--checklist .lp-quote{border:2px solid #0E1B2E;border-radius:2px;background:#F7FAFF}',
+'.lp--checklist .lp-close{background:#13294B;border-radius:2px;color:#fff}',
+'.lp--checklist .lp-close .lp-btn{background:#FFC93C;color:#0E1B2E}',
+'.lp--checklist .lp-close__media{background:rgba(255,255,255,.1)}',
+'/* ── ④ 매거진·스튜디오 (블랙·오렌지) ── */',
+'.lp--studio .lp-hero{padding:30px 0 18px}',
+'.lp--studio .lp-kicker.lp-st-kicker{font-size:9.5px;letter-spacing:.34em;color:#8E8A84;font-weight:600}',
+'.lp--studio .lp-name{font-size:clamp(30px,12vw,56px);line-height:1.04;letter-spacing:-.02em;text-transform:uppercase;color:#F4F1EA;margin-top:12px;font-weight:400}',
+'.lp--studio .lp-name::after{content:".";color:#FF5A1F}',
+'.lp--studio .lp-tag{font-size:15px;color:#B7B2AA;line-height:1.7;margin-top:14px}',
+'.lp--studio .lp-hero-cta{margin-top:18px}',
+'.lp--studio .lp-st-swatches{margin-top:22px}',
+'.lp--studio .lp-st-label{font-size:9px;letter-spacing:.28em;color:#7E7A74}',
+'.lp--studio .lp-st-swatch{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin-top:8px}',
+'.lp--studio .lp-st-swatch div{display:grid;gap:4px}',
+'.lp--studio .lp-st-swatch i{display:block;height:46px;background:var(--c);border:1px solid rgba(255,255,255,.16)}',
+'.lp--studio .lp-st-swatch span{font-size:7px;letter-spacing:.06em;color:#8E8A84;text-transform:uppercase;text-align:center}',
+'.lp--studio .lp-sec{padding:26px 0;border-bottom:1px solid #26262E}',
+'.lp--studio .lp-kicker{font-size:9px;letter-spacing:.3em;color:#FF5A1F}',
+'.lp--studio .lp-h2{font-size:23px;letter-spacing:-.01em;line-height:1.35;color:#F4F1EA}',
+'.lp--studio .lp-ed-list{margin-top:14px;border-top:1px solid #2A2A33;list-style:none}',
+'.lp--studio .lp-ed-row{display:grid;grid-template-columns:40px 1fr;gap:10px;padding:14px 0;border-bottom:1px solid #2A2A33}',
+'.lp--studio .lp-ed-no{font-family:var(--font-title);font-size:13px;color:#FF5A1F}',
+'.lp--studio .lp-ed-t{font-size:15.5px;font-weight:700;color:#F4F1EA}',
+'.lp--studio .lp-ed-d{margin-top:3px;font-size:13px;color:#A9A5A0;line-height:1.7}',
+'.lp--studio .lp-menu-row{border-bottom:1px solid #2A2A33;padding:14px 0}',
+'.lp--studio .lp-menu-name{font-size:15.5px;font-weight:700}',
+'.lp--studio .lp-menu-price{font-family:var(--font-title);color:#FF5A1F;letter-spacing:.02em}',
+'.lp--studio .lp-quote{background:#15151B;border:1px solid #2A2A33;border-radius:0}',
+'.lp--studio .lp-quote-mark{color:#FF5A1F}',
+'.lp--studio .lp-close{background:#FF5A1F;color:#0D0D11;border-radius:0}',
+'.lp--studio .lp-close .lp-btn{background:#0D0D11;color:#FF5A1F}',
+'.lp--studio .lp-close .lp-btn--ghost{background:transparent;color:#0D0D11;border-color:rgba(13,13,17,.4)}',
+'.lp--studio .lp-st-photo{margin-top:8px;aspect-ratio:16/10;border-radius:0}',
+'/* ── 나머지 테마의 배지·마감 다듬기 ── */',
+'.lp--firm .lp-badge{border-color:rgba(201,164,76,.5);color:#E7DCC2;background:transparent;font-size:10.5px;letter-spacing:.04em}',
+'.lp--clinical .lp-badges{justify-content:center}',
+'.lp--clinical .lp-badge{background:var(--soft);border-color:transparent;color:var(--accent)}',
+'.lp--tech .lp-badge{border-color:rgba(76,155,255,.3);color:#BFD8FF;background:rgba(76,155,255,.08);border-radius:4px}',
+'.lp--banner .lp-badge{border-color:rgba(255,246,233,.3);color:#FFF6E9;background:transparent}',
+'.lp--botanical .lp-badge,.lp--still .lp-badge{background:transparent}',
+'.lp--agency .lp-badge{background:rgba(108,92,231,.08);border-color:rgba(108,92,231,.18);color:#4B3BC4}',
+'/* ── 하단 고정 2분할 버튼 ── */',
+'.lp-bar .lp-bar-call{flex:0 0 auto;background:var(--card);color:var(--ink);border:1px solid var(--line);padding-left:16px;padding-right:16px}',
+'.lp--checklist .lp-bar{background:#0E1B2E;border-top-color:#0E1B2E}',
+'.lp--checklist .lp-bar-name{color:#fff}',
+'.lp--checklist .lp-bar .lp-bar-call{background:#FFC93C;color:#0E1B2E;border-color:#FFC93C}',
+'.lp--review .lp-bar{background:#3D1520;border-top-color:rgba(252,235,236,.15)}',
+'.lp--review .lp-bar-name{color:#FCEBEC}',
+'.lp--review .lp-bar .lp-bar-call{background:transparent;color:#FCEBEC;border-color:rgba(252,235,236,.4)}',
+'.lp--review .lp-bar .lp-bar-cta{background:#F2A7B6;color:#3D1520}',
+'.lp--studio .lp-bar{background:#111116;border-top-color:#2A2A33}',
+'.lp--studio .lp-bar-name{color:#F4F1EA}',
+'.lp--studio .lp-bar .lp-bar-call{background:transparent;color:#F4F1EA;border-color:#3A3A44}',
+'.lp--studio .lp-bar .lp-bar-cta{background:#FF5A1F;color:#0D0D11}',
+'.lp--editorial .lp-bar .lp-bar-call{border-radius:2px}',
+'@media (min-width:760px){',
+'  .lp-bar .lp-bar-in{gap:8px}',
+'  .lp-bar .lp-btn{margin-left:0}',
+'  .lp-bar .lp-bar-cta{margin-left:auto}',
+'}',
+'@media (max-width:759px){',
+'  .lp-bar .lp-bar-call,.lp-bar .lp-bar-cta{flex:1 1 0;padding-left:10px;padding-right:10px}',
+'}',
+'@media (max-width:520px){',
+'  .lp--editorial .lp-name{font-size:30px}',
+'  .lp--review .lp-rv-big{font-size:21px}',
+'  .lp--studio .lp-st-swatch{grid-template-columns:repeat(4,1fr)}',
+'  .lp--checklist .lp-name{font-size:32px}',
+'  .lp--editorial .lp-close,.lp--review .lp-close{margin-left:-20px;margin-right:-20px;padding-left:20px;padding-right:20px}',
+'  .lp--checklist .lp-cl-band{margin-left:-20px;margin-right:-20px;padding-left:20px;padding-right:20px}',
+'  .lp--editorial .lp-ed-photo,.lp--review .lp-ed-photo,.lp--checklist .lp-ed-photo{margin-left:-20px;margin-right:-20px}',
+'}',
 '@media (prefers-reduced-motion:reduce){*{transition:none!important}}'
-    ].join('\n');
+    ].concat(themeTokens()).join('\n');
   }
 
   /* ── 본문 ───────────────────────────────────────────────── */
   function ctaLabel(p) { return p.cta.label || '문의하기'; }
   function ctaHref(p) { return href(p.cta.href, p.cta.kind); }
 
-  function bodyHtml(raw, opts) {
-    var p = normalize(raw);
-    var link = ctaHref(p);
-    var tel = p.contact.phone ? href(p.contact.phone, 'phone') : '';
-    var photo = p.hero_image
+  /* ── 본문 조각 ───────────────────────────────────────────── */
+  function photoOf(p, opts) {
+    return p.hero_image
       ? { src: p.hero_image, example: false }
       : { src: assetUrl(p.theme, opts), example: true };   /* 직접 올린 사진이 항상 우선 */
-    var chips = [];
-    if (p.eyebrow) chips.push(p.eyebrow.split('·')[0].trim());
-    if (p.place.online_only) chips.push('온라인 운영');
-    else if (p.place.address) chips.push(p.place.address.split('(')[0].trim());
-
-    var h = ['<div class="lp lp--' + layoutOf(p.theme) + '" data-theme="' + p.theme + '">', '<div class="lp-wrap">'];
-
-    /* hero */
-    h.push('<header class="lp-hero">');
-    if (p.eyebrow) h.push('<p class="lp-eyebrow">' + esc(p.eyebrow) + '</p>');
-    h.push('<h1 class="lp-name">' + nl2br(p.name) + '</h1>');
-    if (p.tagline) h.push('<p class="lp-tag">' + nl2br(p.tagline) + '</p>');
-    h.push('<figure class="lp-heroimg"><img src="' + esc(photo.src) + '" alt="' + esc(p.name) + (photo.example ? ' 업종 예시 사진' : ' 사진') + '" loading="lazy" />' +
+  }
+  function firstPara(v) {
+    var s = S(v);
+    var i = s.search(/\n\s*\n/);
+    return i > -1 ? s.slice(0, i) : s;
+  }
+  function heroPhotoHtml(p, photo, cls) {
+    return '<figure class="lp-heroimg' + (cls ? ' ' + cls : '') + '"><img src="' + esc(photo.src) + '" alt="' + esc(p.name) + (photo.example ? ' 업종 예시 사진' : ' 사진') + '" loading="lazy" />' +
       (photo.example ? '<figcaption class="lp-photo-tag">예시 사진 · ' + esc(p.eyebrow || p.name) + '</figcaption>' : '') +
-      '</figure>');
-    h.push('<div class="lp-hero-cta">' +
-      '<a class="lp-btn" href="' + esc(link || '#info') + '">' + esc(ctaLabel(p)) + icon('arrow') + '</a>' +
-      (tel && link !== tel ? '<a class="lp-btn lp-btn--ghost" href="' + esc(tel) + '">' + icon('phone') + '전화하기</a>' : '') +
-      '</div>');
-    if (chips.length) h.push('<div class="lp-chips">' + chips.map(function (c) { return '<span class="lp-chip">' + esc(c) + '</span>'; }).join('') + '</div>');
-    if (p.stats.length) {
-      h.push('<div class="lp-stats">' + p.stats.map(function (s) {
-        return '<div class="lp-stat"><b>' + esc(s.v) + '</b><span>' + esc(s.k) + '</span></div>';
-      }).join('') + '</div>');
-    }
-    h.push('</header>');
-
-    /* story */
-    if (p.story.body || p.story.title) {
-      h.push('<section class="lp-sec"><p class="lp-kicker">About</p>' +
-        '<h2 class="lp-h2">' + nl2br(p.story.title) + '</h2>' +
-        (p.story.body ? '<p class="lp-body">' + nl2br(p.story.body) + '</p>' : '') + '</section>');
-    }
-
-    /* features */
-    if (p.features.length) {
-      h.push('<section class="lp-sec"><p class="lp-kicker">Why us</p><h2 class="lp-h2">' + esc(p.name) + particleGa(p.name) + ' 다른 점</h2><div class="lp-feats">' +
-        p.features.map(function (f, i) {
-          return '<div class="lp-feat"><span class="lp-feat-no">0' + (i + 1) + '</span><div>' +
-            (f.t ? '<p class="lp-feat-t">' + nl2br(f.t) + '</p>' : '') +
-            (f.d ? '<p class="lp-feat-d">' + nl2br(f.d) + '</p>' : '') + '</div></div>';
-        }).join('') + '</div></section>');
-    }
-
-    /* process — 절차(Process)와 진행 사진 */
-    if (p.process_steps.length) {
-      h.push('<section class="lp-sec lp-process"><p class="lp-kicker">Process</p><h2 class="lp-h2">' + esc(p.process_title) + '</h2>' +
-        '<div class="lp-steps">' + p.process_steps.map(function (st, i) {
-          return '<div class="lp-step">' +
-            '<span class="lp-step__no">' + (i + 1 < 10 ? '0' : '') + (i + 1) + '</span>' +
-            '<div class="lp-step__body">' +
-              (st.t ? '<p class="lp-step__t">' + nl2br(st.t) + '</p>' : '') +
-              (st.d ? '<p class="lp-step__d">' + nl2br(st.d) + '</p>' : '') +
-            '</div>' +
-            (st.image ? '<figure class="lp-step__ph"><img src="' + esc(st.image) + '" alt="' + esc(p.name) + ' ' + esc(st.t || '진행') + ' 사진" loading="lazy" /></figure>' : '') +
-          '</div>';
-        }).join('') + '</div>' +
-        (p.process_note ? '<div class="lp-menu-more">' + icon('clock') + '<span>' + esc(p.process_note) + '</span></div>' : '') +
-        '</section>');
-    }
-
-    /* 중고차 사례 4컷 — 전면 전신 / 측면·후면 / 계기판 / 엔진룸·손상 부위 */
-    if (p.car_cases.length) {
-      h.push('<section class="lp-sec lp-casesec"><p class="lp-kicker">Case</p><h2 class="lp-h2">사례 사진 4컷</h2>' +
-        '<p class="lp-body">실제 매물을 같은 날 찍은 사진만 올립니다. 아직 없는 칸은 예시로 표시됩니다.</p>' +
-        p.car_cases.map(function (c) {
-          var head = (c.title || c.price)
-            ? '<div class="lp-case__head">' + (c.title ? '<b>' + esc(c.title) + '</b>' : '<span></span>') +
-              (c.price ? '<span class="lp-case__price">' + esc(c.price) + '</span>' : '') + '</div>'
-            : '';
-          var grid = '<div class="lp-carcut">' + CAR_SLOTS.map(function (slot) {
-            var src = c.shots[slot.k];
-            var example = !src;
-            if (!src) src = assetUrl(p.theme, opts);
-            return '<figure class="lp-cut' + (example ? ' is-example' : '') + '" data-slot="' + slot.k + '">' +
-              '<img src="' + esc(src) + '" alt="' + esc(p.name) + ' ' + esc(slot.label) + ' 사진" loading="lazy" style="object-position:' + esc(CAR_POS[slot.k]) + '" />' +
-              '<figcaption class="lp-cut__label">' + esc(slot.label) + (example ? '<span class="lp-cut__ex">예시</span>' : '') + '</figcaption>' +
-            '</figure>';
-          }).join('') + '</div>';
-          return '<div class="lp-case">' + head + grid +
-            (c.note ? '<p class="lp-case__note">' + nl2br(c.note) + '</p>' : '') + '</div>';
-        }).join('') + '</section>');
-    }
-
-    /* menu */
-    if (p.menu.length || p.menu_note) {
-      h.push('<section class="lp-sec"><p class="lp-kicker">Menu</p><h2 class="lp-h2">' + esc(p.menu_title) + '</h2><div class="lp-menu">' +
-        p.menu.map(function (m) {
-          return '<div class="lp-menu-row"><p class="lp-menu-name">' + nl2br(m.name) + '</p>' +
-            '<p class="lp-menu-price">' + (m.price ? esc(m.price) : '문의') + '</p>' +
-            (m.note ? '<p class="lp-menu-note">' + nl2br(m.note) + '</p>' : '') + '</div>';
-        }).join('') + '</div>' +
-        (p.menu_note ? '<div class="lp-menu-more">' + icon('clock') + '<span>' + esc(p.menu_note) + '</span></div>' : '') +
-        '</section>');
-    }
-
-    /* quote */
-    if (p.quote.text) {
-      h.push('<section class="lp-sec"><p class="lp-kicker">Review</p><div class="lp-quote">' +
-        '<p class="lp-quote-mark">“</p>' +
-        '<p class="lp-quote-text">' + nl2br(p.quote.text) + '</p>' +
-        (p.quote.from ? '<p class="lp-quote-from">— ' + esc(p.quote.from) + '</p>' : '') + '</div></section>');
-    }
-
-    /* info */
+      '</figure>';
+  }
+  function widePhotoHtml(p, photo, cls) {
+    return '<figure class="lp-fig' + (cls ? ' ' + cls : '') + '"><img src="' + esc(photo.src) + '" alt="' + esc(p.name) + (photo.example ? ' 업종 예시 사진' : ' 사진') + '" loading="lazy" />' +
+      (photo.example ? '<figcaption>예시 사진</figcaption>' : '') +
+      '</figure>';
+  }
+  function ctaButtons(p, link, tel, cls) {
+    var h = '<div class="' + (cls || 'lp-hero-cta') + '">' +
+      '<a class="lp-btn" href="' + esc(link || '#info') + '">' + esc(ctaLabel(p)) + icon('arrow') + '</a>';
+    if (tel && link !== tel) h += '<a class="lp-btn lp-btn--ghost" href="' + esc(tel) + '">' + icon('phone') + '전화하기</a>';
+    return h + '</div>';
+  }
+  function statsHtml(p) {
+    if (!p.stats.length) return '';
+    return '<div class="lp-stats">' + p.stats.map(function (s) {
+      return '<div class="lp-stat"><b>' + esc(s.v) + '</b><span>' + esc(s.k) + '</span></div>';
+    }).join('') + '</div>';
+  }
+  function badgesHtml(p, cls) {
+    if (!p.badges.length) return '';
+    return '<div class="lp-badges' + (cls ? ' ' + cls : '') + '">' + p.badges.map(function (b) {
+      return '<span class="lp-badge">' + esc(b) + '</span>';
+    }).join('') + '</div>';
+  }
+  function storySection(p) {
+    if (!p.story.body && !p.story.title) return '';
+    return '<section class="lp-sec"><p class="lp-kicker">ABOUT</p>' +
+      '<h2 class="lp-h2">' + nl2br(p.story.title) + '</h2>' +
+      (p.story.body ? '<p class="lp-body">' + nl2br(p.story.body) + '</p>' : '') + '</section>';
+  }
+  function featuresSection(p, title) {
+    if (!p.features.length) return '';
+    return '<section class="lp-sec"><p class="lp-kicker">WHY US</p><h2 class="lp-h2">' + (title || (esc(p.name) + particleGa(p.name) + ' 다른 점')) + '</h2><div class="lp-feats">' +
+      p.features.map(function (f, i) {
+        return '<div class="lp-feat"><span class="lp-feat-no">0' + (i + 1) + '</span><div>' +
+          (f.t ? '<p class="lp-feat-t">' + nl2br(f.t) + '</p>' : '') +
+          (f.d ? '<p class="lp-feat-d">' + nl2br(f.d) + '</p>' : '') + '</div></div>';
+      }).join('') + '</div></section>';
+  }
+  function processSection(p) {
+    if (!p.process_steps.length) return '';
+    return '<section class="lp-sec lp-process"><p class="lp-kicker">PROCESS</p><h2 class="lp-h2">' + esc(p.process_title) + '</h2>' +
+      '<div class="lp-steps">' + p.process_steps.map(function (st, i) {
+        return '<div class="lp-step">' +
+          '<span class="lp-step__no">' + (i + 1 < 10 ? '0' : '') + (i + 1) + '</span>' +
+          '<div class="lp-step__body">' +
+            (st.t ? '<p class="lp-step__t">' + nl2br(st.t) + '</p>' : '') +
+            (st.d ? '<p class="lp-step__d">' + nl2br(st.d) + '</p>' : '') +
+          '</div>' +
+          (st.image ? '<figure class="lp-step__ph"><img src="' + esc(st.image) + '" alt="' + esc(p.name) + ' ' + esc(st.t || '진행') + ' 사진" loading="lazy" /></figure>' : '') +
+        '</div>';
+      }).join('') + '</div>' +
+      (p.process_note ? '<div class="lp-menu-more">' + icon('clock') + '<span>' + esc(p.process_note) + '</span></div>' : '') +
+      '</section>';
+  }
+  function carCasesSection(p, opts) {
+    if (!p.car_cases.length) return '';
+    return '<section class="lp-sec lp-casesec"><p class="lp-kicker">CASE</p><h2 class="lp-h2">사례 사진 4컷</h2>' +
+      '<p class="lp-body">실제 매물을 같은 날 찍은 사진만 올립니다. 아직 없는 칸은 예시로 표시됩니다.</p>' +
+      p.car_cases.map(function (c) {
+        var head = (c.title || c.price)
+          ? '<div class="lp-case__head">' + (c.title ? '<b>' + esc(c.title) + '</b>' : '<span></span>') +
+            (c.price ? '<span class="lp-case__price">' + esc(c.price) + '</span>' : '') + '</div>'
+          : '';
+        var grid = '<div class="lp-carcut">' + CAR_SLOTS.map(function (slot) {
+          var src = c.shots[slot.k];
+          var example = !src;
+          if (!src) src = assetUrl(p.theme, opts);
+          return '<figure class="lp-cut' + (example ? ' is-example' : '') + '" data-slot="' + slot.k + '">' +
+            '<img src="' + esc(src) + '" alt="' + esc(p.name) + ' ' + esc(slot.label) + ' 사진" loading="lazy" style="object-position:' + esc(CAR_POS[slot.k]) + '" />' +
+            '<figcaption class="lp-cut__label">' + esc(slot.label) + (example ? '<span class="lp-cut__ex">예시</span>' : '') + '</figcaption>' +
+          '</figure>';
+        }).join('') + '</div>';
+        return '<div class="lp-case">' + head + grid +
+          (c.note ? '<p class="lp-case__note">' + nl2br(c.note) + '</p>' : '') + '</div>';
+      }).join('') + '</section>';
+  }
+  function menuSection(p, cls) {
+    if (!p.menu.length && !p.menu_note) return '';
+    return '<section class="lp-sec' + (cls ? ' ' + cls : '') + '"><p class="lp-kicker">MENU</p><h2 class="lp-h2">' + esc(p.menu_title) + '</h2><div class="lp-menu">' +
+      p.menu.map(function (m) {
+        return '<div class="lp-menu-row"><p class="lp-menu-name">' + nl2br(m.name) + '</p>' +
+          '<p class="lp-menu-price">' + (m.price ? esc(m.price) : '문의') + '</p>' +
+          (m.note ? '<p class="lp-menu-note">' + nl2br(m.note) + '</p>' : '') + '</div>';
+      }).join('') + '</div>' +
+      (p.menu_note ? '<div class="lp-menu-more">' + icon('clock') + '<span>' + esc(p.menu_note) + '</span></div>' : '') +
+      '</section>';
+  }
+  function quoteSection(p) {
+    if (!p.quote.text) return '';
+    return '<section class="lp-sec"><p class="lp-kicker">REVIEW</p><div class="lp-quote">' +
+      '<p class="lp-quote-mark">“</p>' +
+      '<p class="lp-quote-text">' + nl2br(p.quote.text) + '</p>' +
+      (p.quote.from ? '<p class="lp-quote-from">— ' + esc(p.quote.from) + '</p>' : '') + '</div></section>';
+  }
+  function infoSection(p, tel) {
     var infoTitle = (p.place.online_only && !p.place.address) ? '이용 안내' : '오시는 길과 시간';
-    h.push('<section class="lp-sec" id="info"><p class="lp-kicker">Info</p><h2 class="lp-h2">' + infoTitle + '</h2><div class="lp-info">');
+    var h = '<section class="lp-sec" id="info"><p class="lp-kicker">INFO</p><h2 class="lp-h2">' + infoTitle + '</h2><div class="lp-info">';
     if (p.place.online_only) {
-      h.push('<div class="lp-info-row"><span class="lp-info-ic">' + icon('pin') + '</span><div><p class="lp-info-k">영업 방식</p>' +
-        '<p class="lp-info-v">온라인으로만 운영합니다</p><p class="lp-info-n">주문·문의는 아래 연락처로 주세요.</p></div></div>');
+      h += '<div class="lp-info-row"><span class="lp-info-ic">' + icon('pin') + '</span><div><p class="lp-info-k">영업 방식</p>' +
+        '<p class="lp-info-v">온라인으로만 운영합니다</p><p class="lp-info-n">주문·문의는 아래 연락처로 주세요.</p></div></div>';
     } else if (p.place.address) {
-      h.push('<div class="lp-info-row"><span class="lp-info-ic">' + icon('pin') + '</span><div><p class="lp-info-k">주소</p>' +
+      h += '<div class="lp-info-row"><span class="lp-info-ic">' + icon('pin') + '</span><div><p class="lp-info-k">주소</p>' +
         '<p class="lp-info-v">' + nl2br(p.place.address) + '</p>' +
         (p.place.note ? '<p class="lp-info-n">' + nl2br(p.place.note) + '</p>' : '') + '</div></div>' +
         '<div class="lp-info-row"><span class="lp-info-ic">' + icon('arrow') + '</span><div><p class="lp-info-k">길 찾기</p>' +
-        '<a class="lp-info-v" href="https://map.naver.com/p/search/' + encodeURIComponent(p.place.address) + '" target="_blank" rel="noopener">네이버 지도에서 보기 →</a></div></div>');
+        '<a class="lp-info-v" href="https://map.naver.com/p/search/' + encodeURIComponent(p.place.address) + '" target="_blank" rel="noopener">네이버 지도에서 보기 →</a></div></div>';
     }
     if (p.place.hours) {
-      h.push('<div class="lp-info-row"><span class="lp-info-ic">' + icon('clock') + '</span><div><p class="lp-info-k">여는 시간</p>' +
-        '<p class="lp-info-v">' + nl2br(p.place.hours) + '</p></div></div>');
+      h += '<div class="lp-info-row"><span class="lp-info-ic">' + icon('clock') + '</span><div><p class="lp-info-k">여는 시간</p>' +
+        '<p class="lp-info-v">' + nl2br(p.place.hours) + '</p></div></div>';
     }
     if (p.contact.phone || p.contact.detail) {
-      h.push('<div class="lp-info-row"><span class="lp-info-ic">' + icon('phone') + '</span><div><p class="lp-info-k">연락처</p>' +
+      h += '<div class="lp-info-row"><span class="lp-info-ic">' + icon('phone') + '</span><div><p class="lp-info-k">연락처</p>' +
         (p.contact.phone ? '<p class="lp-info-v"><a href="' + esc(tel) + '">' + esc(p.contact.phone) + '</a></p>' : '') +
-        (p.contact.detail ? '<p class="lp-info-n">' + nl2br(p.contact.detail) + '</p>' : '') + '</div></div>');
+        (p.contact.detail ? '<p class="lp-info-n">' + nl2br(p.contact.detail) + '</p>' : '') + '</div></div>';
     }
-    h.push('</div></section>');
-
-    /* closing — CTA 옆에 신뢰 사진 (직접 올린 사진이 없으면 '예시' 표시) */
+    return h + '</div></section>';
+  }
+  function closingPanel(p, link, tel, cls) {
+    var secondary = tel
+      ? '<a class="lp-btn lp-btn--ghost" href="' + esc(tel) + '">' + icon('phone') + '전화하기</a>'
+      : (p.place.address ? '<a class="lp-btn lp-btn--ghost" href="#info">오시는 길</a>' : '');
     var trustExample = !p.trust_image;
-    var trustSrc = p.trust_image || assetUrl(p.theme, opts);
-    h.push('<section class="lp-close">' +
+    var trustSrc = p.trust_image || assetUrl(p.theme);
+    return '<section class="lp-close' + (cls ? ' ' + cls : '') + '">' +
       '<div class="lp-close__grid">' +
         '<div class="lp-close__text">' +
           '<p class="lp-close-t">' + esc(p.name) + '에<br>편하게 연락 주세요</p>' +
           '<p class="lp-close-d">' + esc(p.place.hours || (p.place.online_only ? '온라인으로 문의받고 있어요.' : '예약·문의 환영합니다.')) + '</p>' +
-          '<a class="lp-btn" href="' + esc(link || (tel || '#info')) + '">' + esc(ctaLabel(p)) + icon('arrow') + '</a>' +
+          '<div class="lp-cta2">' +
+            '<a class="lp-btn" href="' + esc(link || (tel || '#info')) + '">' + esc(ctaLabel(p)) + icon('arrow') + '</a>' +
+            secondary +
+          '</div>' +
         '</div>' +
         '<figure class="lp-close__media">' +
           '<img src="' + esc(trustSrc) + '" alt="' + esc(p.name) + ' 작업·상담 사진" loading="lazy" />' +
           '<figcaption>' + (trustExample ? '예시 사진' : esc(p.trust_caption || '실제 작업·상담 사진')) + '</figcaption>' +
         '</figure>' +
-      '</div>' +
-      '</section>');
-
-    /* footer */
-    h.push('<footer class="lp-foot"><b>' + esc(p.name) + '</b>' +
+      '</div></section>';
+  }
+  function footHtml(p) {
+    return '<footer class="lp-foot"><b>' + esc(p.name) + '</b>' +
       (p.contact.phone ? '<span>' + esc(p.contact.phone) + '</span>' : '') +
-      '<span class="made">made with 숏폼레시피 스튜디오</span></footer>');
-
-    h.push('</div>'); /* wrap */
-
-    /* fixed bar */
-    h.push('<div class="lp-bar"><div class="lp-bar-in">' +
+      '<span class="made">made with 숏폼레시피 스튜디오</span></footer>';
+  }
+  function barHtml(p, link, tel) {
+    return '<div class="lp-bar"><div class="lp-bar-in">' +
       '<span class="lp-bar-name">' + esc(p.name) + '</span>' +
-      (tel ? '<a class="lp-bar-tel" href="' + esc(tel) + '" aria-label="전화하기">' + icon('phone') + '</a>' : '') +
-      '<a class="lp-btn" href="' + esc(link || (tel || '#info')) + '">' + esc(ctaLabel(p)) + icon('arrow') + '</a>' +
-      '</div></div>');
+      (tel ? '<a class="lp-btn lp-bar-call" href="' + esc(tel) + '">' + icon('phone') + '전화</a>' : '') +
+      '<a class="lp-btn lp-bar-cta" href="' + esc(link || (tel || '#info')) + '">' + esc(ctaLabel(p)) + icon('arrow') + '</a>' +
+      '</div></div>';
+  }
 
-    h.push('</div>');
+  /* ── ① 에디토리얼 타임라인형 (크림 · 명조) ───────────────── */
+  function editorialBody(p, photo, link, tel, opts) {
+    var h = ['<header class="lp-hero">'];
+    if (p.eyebrow) h.push('<p class="lp-eyebrow">' + esc(p.eyebrow) + '</p>');
+    h.push('<h1 class="lp-name">' + nl2br(p.name) + '</h1>');
+    if (p.tagline) h.push('<p class="lp-tag">' + nl2br(p.tagline) + '</p>');
+    if (p.story.body) h.push('<p class="lp-body lp-ed-intro">' + nl2br(firstPara(p.story.body)) + '</p>');
+    h.push(ctaButtons(p, link, tel));
+    if (p.stats.length) h.push(statsHtml(p));
+    h.push('</header>');
+
+    if (p.features.length) {
+      h.push('<section class="lp-sec lp-ed-first"><p class="lp-kicker">HOW WE WORK</p><h2 class="lp-h2">이렇게 시작해요</h2>' +
+        '<ol class="lp-ed-list">' + p.features.map(function (f, i) {
+          return '<li class="lp-ed-row"><span class="lp-ed-no">' + (i + 1 < 10 ? '0' : '') + (i + 1) + '</span><div>' +
+            (f.t ? '<p class="lp-ed-t">' + nl2br(f.t) + '</p>' : '') +
+            (f.d ? '<p class="lp-ed-d">' + nl2br(f.d) + '</p>' : '') + '</div></li>';
+        }).join('') + '</ol></section>');
+    }
+
+    h.push(widePhotoHtml(p, photo, 'lp-ed-photo'));
+    h.push(storySection(p));
+    h.push(processSection(p));
+    h.push(menuSection(p));
+    h.push(quoteSection(p));
+    h.push(infoSection(p, tel));
+    h.push(closingPanel(p, link, tel, 'lp-ed-close'));
+    h.push(footHtml(p));
     return h.join('');
+  }
+
+  /* ── ② 감성 리뷰·칩형 (버건디 · 살롱) ────────────────────── */
+  function reviewBody(p, photo, link, tel, opts) {
+    var q = p.quote.text ? p.quote : null;
+    var h = ['<header class="lp-hero lp-rv-hero">'];
+    if (p.eyebrow) h.push('<p class="lp-eyebrow">' + esc(p.eyebrow) + '</p>');
+    h.push('<h1 class="lp-name">' + esc(p.name) + '</h1>');
+    h.push('<p class="lp-rv-big">' + (q ? '“' + nl2br(q.text) + '”' : nl2br(p.tagline || p.story.title)) + '</p>');
+    if (q && q.from) h.push('<p class="lp-rv-from">— ' + esc(q.from) + '</p>');
+    if (q && p.tagline) h.push('<p class="lp-tag">' + nl2br(p.tagline) + '</p>');
+    var chips = p.features.map(function (f) { return f.t; }).filter(Boolean).slice(0, 4);
+    if (!chips.length && p.eyebrow) chips = p.eyebrow.split('·').slice(1).map(function (x) { return x.trim(); }).filter(Boolean);
+    if (chips.length) h.push('<div class="lp-rv-chips">' + chips.map(function (c) { return '<span class="lp-rv-chip">' + esc(c) + '</span>'; }).join('') + '</div>');
+    h.push('<div class="lp-rv-btns">' +
+      '<a class="lp-btn" href="' + esc(link || '#info') + '">' + esc(ctaLabel(p)) + icon('arrow') + '</a>' +
+      (tel && link !== tel ? '<a class="lp-btn lp-btn--ghost" href="' + esc(tel) + '">' + icon('phone') + '전화하기</a>' : '') +
+      '</div>');
+    h.push('</header>');
+
+    h.push(widePhotoHtml(p, photo, 'lp-ed-photo'));
+
+    if (p.menu.length || p.menu_note) {
+      h.push('<section class="lp-sec"><p class="lp-kicker">MENU</p><h2 class="lp-h2">' + esc(p.menu_title) + '</h2><div class="lp-menu">' +
+        p.menu.map(function (m) {
+          return '<div class="lp-menu-row"><p class="lp-menu-name">' + nl2br(m.name) + '</p>' +
+            '<p class="lp-menu-price">' + (m.price ? esc(m.price) : '문의') + '</p>' +
+            (m.note ? '<p class="lp-menu-note">' + nl2br(m.note) + '</p>' : '') + '</div>';
+        }).join('') + '</div>' +
+        (p.menu_note ? '<div class="lp-menu-more">' + icon('clock') + '<span>' + esc(p.menu_note) + '</span></div>' : '') + '</section>');
+    }
+
+    h.push(featuresSection(p, '이런 점이 달라요'));
+    h.push(storySection(p));
+    h.push(processSection(p));
+    h.push(infoSection(p, tel));
+    h.push(closingPanel(p, link, tel, 'lp-rv-close'));
+    h.push(footHtml(p));
+    return h.join('');
+  }
+
+  /* ── ③ 작업확인서·체크표형 (화이트·네이비·옐로우 · 임팩트 고딕) ── */
+  function checklistBody(p, photo, link, tel, opts) {
+    var h = ['<header class="lp-hero">'];
+    if (p.eyebrow) h.push('<p class="lp-eyebrow">' + esc(p.eyebrow) + '</p>');
+    h.push('<h1 class="lp-name">' + nl2br(p.name) + '</h1>');
+    if (p.tagline) h.push('<p class="lp-tag">' + nl2br(p.tagline) + '</p>');
+    if (p.story.body) h.push('<p class="lp-body lp-ed-intro">' + nl2br(firstPara(p.story.body)) + '</p>');
+    if (p.stats.length) h.push(statsHtml(p));
+    h.push('</header>');
+
+    /* 확인서 표 — 강점을 '완료' 항목으로 */
+    if (p.features.length) {
+      h.push('<section class="lp-sec lp-cl-sec"><p class="lp-kicker">CHECK LIST</p><h2 class="lp-h2">맡기기 전에 확인하는 것</h2>' +
+        '<div class="lp-cl-sheet">' +
+        '<div class="lp-cl-head"><span>작업 확인서 · ' + esc(p.eyebrow ? p.eyebrow.split('·')[0].trim() : p.name) + '</span><span>항목 / 상태</span></div>' +
+        p.features.map(function (f) {
+          return '<div class="lp-cl-row"><div><p class="lp-cl-t">' + nl2br(f.t) + '</p>' +
+            (f.d ? '<p class="lp-cl-d">' + nl2br(f.d) + '</p>' : '') + '</div>' +
+            '<span class="lp-cl-ok">완료 ✓</span></div>';
+        }).join('') + '</div>' +
+        '<div class="lp-cl-band">' +
+          '<a class="lp-btn" href="' + esc(link || '#info') + '">' + esc(ctaLabel(p)) + icon('arrow') + '</a>' +
+          (tel && link !== tel ? '<a class="lp-btn lp-btn--ghost" href="' + esc(tel) + '">' + icon('phone') + '전화하기</a>' : '') +
+        '</div></section>');
+    }
+
+    h.push(widePhotoHtml(p, photo, 'lp-ed-photo'));
+
+    /* 요금도 같은 표 규격으로 */
+    if (p.menu.length || p.menu_note) {
+      h.push('<section class="lp-sec"><p class="lp-kicker">PRICE</p><h2 class="lp-h2">' + esc(p.menu_title) + '</h2>' +
+        '<div class="lp-cl-sheet"><div class="lp-cl-head"><span>요금표 · 부가세 포함</span><span>금액</span></div>' +
+        p.menu.map(function (m) {
+          return '<div class="lp-cl-price"><b>' + nl2br(m.name) + '</b><i>' + (m.price ? esc(m.price) : '문의') + '</i>' +
+            (m.note ? '<span>' + nl2br(m.note) + '</span>' : '') + '</div>';
+        }).join('') + '</div>' +
+        (p.menu_note ? '<div class="lp-menu-more">' + icon('clock') + '<span>' + esc(p.menu_note) + '</span></div>' : '') + '</section>');
+    }
+
+    h.push(storySection(p));
+    h.push(processSection(p));
+    h.push(quoteSection(p));
+    h.push(infoSection(p, tel));
+    h.push(closingPanel(p, link, tel, 'lp-cl-close'));
+    h.push(footHtml(p));
+    return h.join('');
+  }
+
+  /* ── ④ 매거진·스튜디오형 (블랙 · 영문 타이포 · 스와치) ─────── */
+  function studioBody(p, photo, link, tel, opts) {
+    var h = ['<header class="lp-hero lp-st-hero">'];
+    h.push('<p class="lp-kicker lp-st-kicker">' + esc(p.eyebrow || 'STUDIO') + '</p>');
+    h.push('<h1 class="lp-name">' + nl2br(p.name) + '</h1>');
+    if (p.tagline) h.push('<p class="lp-tag">' + nl2br(p.tagline) + '</p>');
+    h.push(ctaButtons(p, link, tel));
+    h.push('</header>');
+
+    if (p.palette.length) {
+      h.push('<div class="lp-st-swatches"><p class="lp-st-label">COLOR / OPTION</p><div class="lp-st-swatch">' +
+        p.palette.map(function (c) {
+          return '<div><i style="--c:' + esc(c.c) + '"></i><span>' + esc(c.n) + '</span></div>';
+        }).join('') + '</div></div>');
+    }
+
+    h.push(widePhotoHtml(p, photo, 'lp-st-photo'));
+
+    if (p.features.length) {
+      h.push('<section class="lp-sec"><p class="lp-kicker">WHAT WE DO</p><h2 class="lp-h2">촬영은 이렇게 진행됩니다</h2>' +
+        '<ol class="lp-ed-list">' + p.features.map(function (f, i) {
+          return '<li class="lp-ed-row"><span class="lp-ed-no">' + (i + 1 < 10 ? '0' : '') + (i + 1) + '</span><div>' +
+            (f.t ? '<p class="lp-ed-t">' + nl2br(f.t) + '</p>' : '') +
+            (f.d ? '<p class="lp-ed-d">' + nl2br(f.d) + '</p>' : '') + '</div></li>';
+        }).join('') + '</ol></section>');
+    }
+
+    h.push(menuSection(p));
+    h.push(storySection(p));
+    h.push(processSection(p));
+    h.push(quoteSection(p));
+    h.push(infoSection(p, tel));
+    h.push(closingPanel(p, link, tel, 'lp-st-close'));
+    h.push(footHtml(p));
+    return h.join('');
+  }
+
+  /* ── 나머지 8종 — 공통 뼈대 + 테마별 색·글꼴 ─────────────── */
+  function genericBody(p, photo, link, tel, opts) {
+    var chips = [];
+    if (p.eyebrow) chips.push(p.eyebrow.split('·')[0].trim());
+    if (p.place.online_only) chips.push('온라인 운영');
+    else if (p.place.address) chips.push(p.place.address.split('(')[0].trim());
+
+    var h = ['<header class="lp-hero">'];
+    if (p.eyebrow) h.push('<p class="lp-eyebrow">' + esc(p.eyebrow) + '</p>');
+    h.push('<h1 class="lp-name">' + nl2br(p.name) + '</h1>');
+    if (p.tagline) h.push('<p class="lp-tag">' + nl2br(p.tagline) + '</p>');
+    h.push(heroPhotoHtml(p, photo));
+    h.push(ctaButtons(p, link, tel));
+    if (chips.length) h.push('<div class="lp-chips">' + chips.map(function (c) { return '<span class="lp-chip">' + esc(c) + '</span>'; }).join('') + '</div>');
+    h.push(badgesHtml(p));
+    if (p.stats.length) h.push(statsHtml(p));
+    h.push('</header>');
+
+    h.push(storySection(p));
+    h.push(featuresSection(p));
+    h.push(processSection(p));
+    h.push(carCasesSection(p, opts));
+    h.push(menuSection(p));
+    h.push(quoteSection(p));
+    h.push(infoSection(p, tel));
+    h.push(closingPanel(p, link, tel, ''));
+    h.push(footHtml(p));
+    return h.join('');
+  }
+
+  function bodyHtml(raw, opts) {
+    var p = normalize(raw);
+    var link = ctaHref(p);
+    var tel = p.contact.phone ? href(p.contact.phone, 'phone') : '';
+    var photo = photoOf(p, opts);
+    var layout = layoutOf(p.theme);
+    var inner;
+    if (layout === 'editorial') inner = editorialBody(p, photo, link, tel, opts);
+    else if (layout === 'review') inner = reviewBody(p, photo, link, tel, opts);
+    else if (layout === 'checklist') inner = checklistBody(p, photo, link, tel, opts);
+    else if (layout === 'studio') inner = studioBody(p, photo, link, tel, opts);
+    else inner = genericBody(p, photo, link, tel, opts);
+    return '<div class="lp lp--' + layout + '" data-theme="' + p.theme + '">' +
+      '<div class="lp-wrap">' + inner + '</div>' + barHtml(p, link, tel) + '</div>';
   }
 
   function metaTitle(raw) {
@@ -824,8 +1249,11 @@ window.LPRender = (function () {
       '<meta property="og:description" content="' + esc(desc) + '" />\n' +
       '<meta property="og:type" content="website" />\n' +
       (opts.noindex ? '<meta name="robots" content="noindex" />\n' : '') +
+      '<link rel="preconnect" href="https://fonts.googleapis.com" />\n' +
+      '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />\n' +
       '<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />\n' +
       '<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" />\n' +
+      '<link rel="stylesheet" href="' + fontHref(p.theme) + '" />\n' +
       '<style>\n' + css() + '\n</style>\n</head>\n<body class="lp" style="background:' + themeColor + '">\n' +
       bodyHtml(p, { baseUrl: opts.baseUrl || location.href }) + '\n</body>\n</html>';
   }
@@ -894,6 +1322,7 @@ window.LPRender = (function () {
     normalize: normalize,
     themeOf: themeOf,
     layoutOf: layoutOf,
+    fontHref: fontHref,
     css: css,
     bodyHtml: bodyHtml,
     docHtml: docHtml,

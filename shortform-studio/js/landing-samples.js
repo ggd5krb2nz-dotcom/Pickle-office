@@ -168,6 +168,16 @@ window.LP_SAMPLES = {
         text: '사진관 가면 얼굴이 낯설어지는 게 싫었는데, 여기서는 제 얼굴 그대로였어요. 그게 제일 좋았습니다.',
         from: '정O호 · 프로필 촬영'
       },
+      palette: [
+        { c: '#F4F1EA', n: 'WHITE' },
+        { c: '#E9A7B4', n: 'PINK' },
+        { c: '#F2C94C', n: 'YELLOW' },
+        { c: '#E0703A', n: 'ORANGE' },
+        { c: '#4C7EA8', n: 'BLUE' },
+        { c: '#5E7A5E', n: 'GREEN' },
+        { c: '#8C8C8C', n: 'GREY' },
+        { c: '#14141A', n: 'BLACK' }
+      ],
       cta: { label: '촬영 문의하기', href: 'https://instagram.com/', kind: 'link' },
       place: {
         address: '울산 중구 성남동 00-0, 2층 (예약제)',
@@ -310,6 +320,7 @@ window.LP_SAMPLES = {
         text: '다른 데선 침만 놓고 끝이었는데, 여기선 왜 아픈지부터 설명해 주셨어요.',
         from: '이O영 · 2개월째'
       },
+      badges: ['추나·침 치료', '초진 20분', '토요일 진료'],
       cta: { label: '진료 예약하기', href: '052-000-0000', kind: 'phone' },
       place: {
         address: '울산 남구 달동 000-00, 3층',
@@ -354,6 +365,7 @@ window.LP_SAMPLES = {
         text: '상담만 받고 나왔는데 머릿속이 정리가 됐어요. 뭘 준비해야 하는지 종이에 다 적혀 있었습니다.',
         from: '최O미 · 상속 상담'
       },
+      badges: ['이혼·상속·형사', '첫 상담 60분', '사건 정리 노트'],
       cta: { label: '상담 예약하기', href: 'https://pf.kakao.com/_shortform', kind: 'kakao' },
       place: {
         address: '울산 남구 법대로 00, 5층',
@@ -586,6 +598,7 @@ window.LP_SAMPLES = {
         text: '작년에 몰라서 놓친 경비를 올해는 미리 알려 주셨어요. 세금이 줄었습니다.',
         from: '정O수 · 카페 운영 3년째'
       },
+      badges: ['기장 대행', '종합소득세', '노무 상담'],
       cta: { label: '카톡으로 상담하기', href: 'https://pf.kakao.com/_shortform', kind: 'kakao' },
       place: {
         address: '울산 남구 삼산로 00, 4층',
