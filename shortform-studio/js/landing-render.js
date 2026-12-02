@@ -691,7 +691,7 @@ window.LPRender = (function () {
 '.lp-badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}',
 '.lp-badge{font-size:11px;font-weight:700;letter-spacing:.02em;padding:5px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted);background:var(--card)}',
 '/* ── ① 에디토리얼 타임라인 (크림) ── */',
-'.lp--editorial .lp-hero{padding:36px 0 20px}',
+'.lp--editorial .lp-hero{padding:30px 0 18px}',
 '.lp--editorial .lp-eyebrow{font-family:var(--font-body);font-size:10.5px;font-weight:400;letter-spacing:.26em;color:var(--muted);text-transform:none}',
 '.lp--editorial .lp-name{font-size:36px;font-weight:700;letter-spacing:-.03em;line-height:1.32}',
 '.lp--editorial .lp-tag{font-size:16.5px;line-height:1.8;color:var(--ink);opacity:.78;margin-top:12px}',
@@ -719,7 +719,7 @@ window.LPRender = (function () {
 '.lp--editorial .lp-close .lp-btn{background:#F7F3E7;color:#22483C}',
 '.lp--editorial .lp-close .lp-btn--ghost{background:transparent;color:#F7F3E7;border-color:rgba(247,243,231,.45)}',
 '/* ── ② 감성 리뷰·칩 (버건디) ── */',
-'.lp--review .lp-hero{background:#3D1520;color:#FCEBEC;margin:0 -24px;padding:28px 24px 24px}',
+'.lp--review .lp-hero{background:#3D1520;color:#FCEBEC;margin:0 -24px;padding:26px 24px 22px}',
 '.lp--review .lp-hero::after{display:none}',
 '.lp--review .lp-eyebrow{color:rgba(252,235,236,.6);font-size:10px;letter-spacing:.2em}',
 '.lp--review .lp-name{font-size:18px;font-weight:700;letter-spacing:.02em;color:#F3CFD4;margin-top:8px}',
@@ -1254,7 +1254,9 @@ window.LPRender = (function () {
       '<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />\n' +
       '<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" />\n' +
       '<link rel="stylesheet" href="' + fontHref(p.theme) + '" />\n' +
-      '<style>\n' + css() + '\n</style>\n</head>\n<body class="lp" style="background:' + themeColor + '">\n' +
+      '<style>\n' + css() + '\n</style>\n' +
+      (opts.mini ? '<style>.lp-bar{display:none!important}body.lp{padding-bottom:24px}</style>\n' : '') +
+      '</head>\n<body class="lp" style="background:' + themeColor + '">\n' +
       bodyHtml(p, { baseUrl: opts.baseUrl || location.href }) + '\n</body>\n</html>';
   }
 
