@@ -654,7 +654,7 @@ window.Studio3 = (function () {
             (AD ? AD.highlight(r.line, finds) : esc(r.line)) +
           '</div>' +
           '<div class="sc-adwarn" data-scadwarn="' + i + '">' + (AD ? AD.rowWarnHtml(r.line) : '') + '</div>' +
-          '<div class="sc-cap" data-sccap="' + i + '"><span class="sc-cap__k">자막</span> <span class="sc-cap__n">' + ci.count + '자 · ' + ci.lines.length + '줄</span>' +
+          '<div class="sc-cap" data-sccap="' + i + '"><span class="sc-cap__k">자막 10자씩</span> <span class="sc-cap__n">' + ci.count + '자 · ' + ci.lines.length + '줄</span>' +
             (ci.over ? '<span class="sc-cap__warn">10자 넘음 · 최대 14자</span>' : '') +
             '<div class="sc-cap__lines">' + ci.lines.map(esc).join(' <span class="sc-cap__br">/</span> ') + '</div></div>' +
         '</td>' +
