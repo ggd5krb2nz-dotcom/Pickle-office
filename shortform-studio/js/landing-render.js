@@ -880,9 +880,10 @@ window.LPRender = (function () {
 '[data-theme="flower"]{--scrim:66,35,30}',
 '[data-theme="stay"]{--scrim:36,28,18}',
 '[data-theme="academy"]{--scrim:20,13,46}',
-'.lp-poster{position:relative;margin:0 -24px;display:flex;align-items:flex-end;min-height:clamp(320px,54vh,600px);overflow:hidden;isolation:isolate;background:#141210;color:#fff}',
+'body.lp{overflow-x:hidden}',
+'.lp-poster{position:relative;margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);width:100vw;display:flex;align-items:flex-end;min-height:clamp(330px,56vh,620px);overflow:hidden;isolation:isolate;background:#141210;color:#fff}',
 '.lp-poster__img{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;object-position:50% 42%}',
-'.lp-poster::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(var(--scrim),0) 4%,rgba(var(--scrim),.10) 32%,rgba(var(--scrim),.52) 62%,rgba(var(--scrim),.88) 86%,rgba(var(--scrim),.97) 100%)}',
+'.lp-poster::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(var(--scrim),0) 0%,rgba(var(--scrim),.12) 26%,rgba(var(--scrim),.46) 52%,rgba(var(--scrim),.8) 75%,rgba(var(--scrim),.96) 93%,rgba(var(--scrim),1) 100%)}',
 '.lp-poster__in{position:relative;z-index:1;width:100%;max-width:720px;margin:0 auto;padding:78px 24px 30px;display:flex;flex-direction:column;align-items:flex-start}',
 '.lp-poster__eyebrow{font-size:11px;font-weight:700;letter-spacing:.16em;line-height:1.5;color:rgba(255,255,255,.82);text-transform:uppercase}',
 '.lp-poster__name{margin-top:10px;font-family:var(--font-title);font-size:clamp(30px,5.2vw,46px);line-height:1.16;letter-spacing:-.035em;font-weight:700;color:#fff;text-shadow:0 2px 20px rgba(0,0,0,.34);word-break:keep-all}',
@@ -1388,6 +1389,9 @@ window.LPRender = (function () {
       (opts.mini ? '<style>.lp-bar{display:none!important}body.lp{padding-bottom:24px}' +
         '.lp-poster{min-height:100vh}.lp-poster__in{padding:30px 20px 18px}' +
         '.lp-poster__tag{font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}' +
+        '.lp-poster__quote{font-size:19px;line-height:1.5}' +
+        '.lp--review .lp-poster__tag{display:none}' +
+        '.lp-poster__brand{font-size:13px}' +
         '.lp-poster__cta .lp-btn{padding:10px 14px;font-size:12.5px}' +
         '.lp-poster__chip{font-size:10.5px;padding:3px 9px}' +
         '.lp-poster__ex{display:none!important}</style>\n' : '') +
