@@ -629,7 +629,11 @@ window.Studio3 = (function () {
     if (isNaN(i)) return;
     var rows = scriptRows(item);
     if (!rows[i]) return;
-    rows[i].line = S(el.textContent).replace(/\n+/g, ' ').trim();
+    var txt = S(el.textContent).replace(/\n+/g, ' ').trim();
+    /* 다 지우고 다시 치는 중에 빈 줄이 모델로 들어가면 행이 하나 사라집니다.
+       빈 동안에는 지난 대사를 그대로 두고, 화면의 자막만 비춥니다. */
+    if (!txt) return;
+    rows[i].line = txt;
     var calc = recalc(rows);
     updateScriptDom(calc.rows);
     var totalEl = document.querySelector('[data-sctotal]');
